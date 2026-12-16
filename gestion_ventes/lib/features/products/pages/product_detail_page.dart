@@ -1,0 +1,300 @@
+import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+
+import '../services/product_service.dart';
+import 'product_form_page.dart';
+
+class ProductDetailPage extends StatefulWidget {
+  const ProductDetailPage({
+    super.key,
+    required this.produit,
+    this.lectureSeule = false,
+  });
+
+  final Map<String, dynamic> produit;
+  final bool lectureSeule;
+
+  @override
+  State<ProductDetailPage> createState() => _ProductDetailPageState();
+}
+
+class _ProductDetailPageState extends State<ProductDetailPage> {
+  static const _couleurPrincipale = Color(0xFF287C83);
+
+  final _service = ProductService();
+  late Map<String, dynamic> _produit;
+  String? _imageUrlSignee;
+  bool _chargement = false;
+  bool _aModifie = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _produit = Map<String, dynamic>.from(widget.produit);
+    _chargerImage();
+  }
+
+  Future<void> _chargerImage() async {
+    try {
+      final url = await _service.obtenirUrlImageSignee(
+        _produit['photo'] as String?,
+      );
+      if (mounted) setState(() => _imageUrlSignee = url);
+    } catch (_) {}
+  }
+
+  Future<void> _changerImage() async {
+    final picker = ImagePicker();
+    final image = await picker.pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 1024,
+      imageQuality: 85,
+    );
+    if (image == null) return;
+
+    setState(() => _chargement = true);
+    try {
+      final bytes = await image.readAsBytes();
+      final parts = image.name.split('.');
+      final ext = parts.length > 1 ? parts.last : 'jpg';
+      final chemin = await _service.televerserImageProduit(
+        productId: _produit['id'],
+        bytes: bytes,
+        extension: ext,
+      );
+      _produit['photo'] = chemin;
+      _aModifie = true;
+      await _chargerImage();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Image du produit mise à jour.'),
+          backgroundColor: _couleurPrincipale,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Erreur image : $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _chargement = false);
+    }
+  }
+
+  Future<void> _supprimer() async {
+    final confirme = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Supprimer le produit'),
+        content: Text(
+          'Voulez-vous supprimer « ${_produit['nom']} » ? Cette action est irréversible.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Annuler'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Supprimer'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirme != true) return;
+
+    setState(() => _chargement = true);
+    try {
+      await _service.supprimerProduit(id: _produit['id']);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Produit supprimé.'),
+          backgroundColor: _couleurPrincipale,
+        ),
+      );
+      Navigator.of(context).pop(true);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.toString().replaceFirst('Exception: ', '')),
+          backgroundColor: Colors.red,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _chargement = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final categorie = (_produit['categories'] is Map)
+        ? (_produit['categories']['nom'] as String? ?? 'Sans catégorie')
+        : 'Sans catégorie';
+    final stock = (_produit['stock'] as num?)?.toInt() ?? 0;
+    final seuil = (_produit['seuil_alerte'] as num?)?.toInt() ?? 0;
+    final stockFaible = stock <= seuil;
+    final actif = _produit['actif'] == true;
+
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) Navigator.of(context).pop(_aModifie);
+      },
+      child: Scaffold(
+        backgroundColor: const Color(0xFFF5F8F8),
+        appBar: AppBar(
+          title: Text(_produit['nom'] as String? ?? 'Détail produit'),
+          backgroundColor: _couleurPrincipale,
+          foregroundColor: Colors.white,
+          actions: widget.lectureSeule
+              ? null
+              : [
+                  IconButton(
+                    icon: const Icon(Icons.edit_outlined),
+                    tooltip: 'Modifier',
+                    onPressed: _chargement
+                        ? null
+                        : () async {
+                            final modifie = await Navigator.push<bool>(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    ProductFormPage(produit: _produit),
+                              ),
+                            );
+                            if (modifie == true && context.mounted) {
+                              Navigator.of(context).pop(true);
+                            }
+                          },
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.delete_outline),
+                    tooltip: 'Supprimer',
+                    onPressed: _chargement ? null : _supprimer,
+                  ),
+                ],
+        ),
+        body: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                height: 200,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: Colors.grey.shade200),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (_imageUrlSignee != null)
+                      Image.network(
+                        _imageUrlSignee!,
+                        fit: BoxFit.cover,
+                      )
+                    else
+                      const Icon(
+                        Icons.inventory_2_outlined,
+                        size: 72,
+                        color: _couleurPrincipale,
+                      ),
+                    if (!widget.lectureSeule)
+                      Positioned(
+                        right: 12,
+                        bottom: 12,
+                        child: FloatingActionButton.small(
+                          backgroundColor: _couleurPrincipale,
+                          foregroundColor: Colors.white,
+                          onPressed: _chargement ? null : _changerImage,
+                          child: const Icon(Icons.photo_camera_outlined),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+              Card(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    children: [
+                      _LigneInfo('Code', '${_produit['code'] ?? '-'}'),
+                      _LigneInfo('Nom', '${_produit['nom'] ?? '-'}'),
+                      _LigneInfo('Catégorie', categorie),
+                      _LigneInfo(
+                        'Prix de vente',
+                        '${_produit['prix_vente'] ?? 0} FCFA',
+                      ),
+                      if (!widget.lectureSeule)
+                        _LigneInfo(
+                          'Prix d’achat',
+                          '${_produit['prix_achat'] ?? 0} FCFA',
+                        ),
+                      _LigneInfo(
+                        'Stock actuel',
+                        '$stock unité(s)',
+                        couleurValeur: stockFaible ? Colors.red : Colors.green,
+                      ),
+                      _LigneInfo('Seuil d’alerte', '$seuil unité(s)'),
+                      _LigneInfo(
+                        'Statut',
+                        actif ? 'Actif' : 'Inactif',
+                        couleurValeur: actif ? Colors.green : Colors.red,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LigneInfo extends StatelessWidget {
+  const _LigneInfo(
+    this.libelle,
+    this.valeur, {
+    this.couleurValeur,
+  });
+
+  final String libelle;
+  final String valeur;
+  final Color? couleurValeur;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(libelle, style: const TextStyle(color: Colors.grey)),
+          Text(
+            valeur,
+            style: TextStyle(
+              fontWeight: FontWeight.w600,
+              color: couleurValeur,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

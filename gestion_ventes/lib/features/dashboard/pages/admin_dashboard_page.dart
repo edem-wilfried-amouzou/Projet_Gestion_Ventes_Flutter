@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/widgets/logout_button.dart';
+import '../../products/pages/products_list_page.dart';
 import '../../users/pages/users_list_page.dart';
 
 class AdminDashboardPage extends StatelessWidget {
@@ -66,9 +67,17 @@ class AdminDashboardPage extends StatelessWidget {
                     );
                   },
                 ),
-                const _DashboardCard(
+                _DashboardCard(
                   titre: 'Produits',
                   icone: Icons.inventory_2_outlined,
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const ProductsListPage(),
+                      ),
+                    );
+                  },
                 ),
                 const _DashboardCard(
                   titre: 'Ventes',

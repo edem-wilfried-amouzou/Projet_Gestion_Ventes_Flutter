@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/widgets/logout_button.dart';
+import '../../products/pages/products_list_page.dart';
 
 class GerantDashboardPage extends StatelessWidget {
   const GerantDashboardPage({super.key});
@@ -50,20 +51,28 @@ class GerantDashboardPage extends StatelessWidget {
               crossAxisSpacing: 12,
               mainAxisSpacing: 12,
               childAspectRatio: 1.25,
-              children: const [
+              children: [
                 _GerantCard(
                   titre: 'Produits',
                   icone: Icons.inventory_2_outlined,
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const ProductsListPage(),
+                      ),
+                    );
+                  },
                 ),
-                _GerantCard(
+                const _GerantCard(
                   titre: 'Stock',
                   icone: Icons.warehouse_outlined,
                 ),
-                _GerantCard(
+                const _GerantCard(
                   titre: 'Ventes',
                   icone: Icons.point_of_sale,
                 ),
-                _GerantCard(
+                const _GerantCard(
                   titre: 'Clients',
                   icone: Icons.people_outline,
                 ),
@@ -79,33 +88,39 @@ class GerantDashboardPage extends StatelessWidget {
 class _GerantCard extends StatelessWidget {
   final String titre;
   final IconData icone;
+  final VoidCallback? onTap;
 
   const _GerantCard({
     required this.titre,
     required this.icone,
+    this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     return Card(
       elevation: 2,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            icone,
-            size: 35,
-            color: const Color(0xFF287C83),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            titre,
-            style: const TextStyle(
-              fontWeight: FontWeight.w600,
-              fontSize: 15,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              icone,
+              size: 35,
+              color: const Color(0xFF287C83),
             ),
-          ),
-        ],
+            const SizedBox(height: 12),
+            Text(
+              titre,
+              style: const TextStyle(
+                fontWeight: FontWeight.w600,
+                fontSize: 15,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
