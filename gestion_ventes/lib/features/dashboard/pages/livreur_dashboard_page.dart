@@ -1,6 +1,8 @@
 
 import 'package:flutter/material.dart';
 
+import '../../../core/widgets/logout_button.dart';
+
 class LivreurDashboardPage extends StatelessWidget {
   const LivreurDashboardPage({super.key});
 
@@ -13,6 +15,7 @@ class LivreurDashboardPage extends StatelessWidget {
         title: const Text('Espace livreur'),
         backgroundColor: couleurPrincipale,
         foregroundColor: Colors.white,
+        actions: const [LogoutButton()],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),

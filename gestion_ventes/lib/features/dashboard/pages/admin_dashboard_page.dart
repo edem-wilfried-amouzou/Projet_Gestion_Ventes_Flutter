@@ -1,6 +1,8 @@
 
 import 'package:flutter/material.dart';
 
+import '../../../core/widgets/logout_button.dart';
+
 class AdminDashboardPage extends StatelessWidget {
   const AdminDashboardPage({super.key});
 
@@ -13,6 +15,7 @@ class AdminDashboardPage extends StatelessWidget {
         title: const Text('Espace administrateur'),
         backgroundColor: couleurPrincipale,
         foregroundColor: Colors.white,
+        actions: const [LogoutButton()],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),

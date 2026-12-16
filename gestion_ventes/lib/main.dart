@@ -3,6 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'core/services/auth_service.dart';
+import 'core/services/navigation_service.dart';
+import 'core/services/profile_service.dart';
+import 'core/services/role_service.dart';
 import 'core/supabase_config.dart';
 import 'features/auth/pages/login_page.dart';
 import 'features/auth/pages/reset_password_page.dart';
@@ -141,7 +145,68 @@ class _MyAppState extends State<MyApp> {
           seedColor: const Color(0xFF287C83),
         ),
       ),
-      home: widget.home ?? const LoginPage(),
+      home: widget.home ?? const _AuthStartupGate(),
+    );
+  }
+}
+
+class _AuthStartupGate extends StatefulWidget {
+  const _AuthStartupGate();
+
+  @override
+  State<_AuthStartupGate> createState() => _AuthStartupGateState();
+}
+
+class _AuthStartupGateState extends State<_AuthStartupGate> {
+  late final Future<Widget> _destinationFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _destinationFuture = _determinerPageInitiale();
+  }
+
+  Future<Widget> _determinerPageInitiale() async {
+    final authService = AuthService();
+    if (authService.sessionActuelle == null) {
+      return const LoginPage();
+    }
+
+    try {
+      final profil = await ProfileService().recupererProfil();
+      final role = profil?['role'] as String?;
+
+      if (profil == null ||
+          profil['actif'] != true ||
+          role == null ||
+          !RoleService.estRoleValide(role)) {
+        await authService.seDeconnecter();
+        return const LoginPage();
+      }
+
+      return NavigationService.pageSelonRole(role);
+    } catch (_) {
+      return const LoginPage();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<Widget>(
+      future: _destinationFuture,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Scaffold(
+            backgroundColor: Color(0xFFF5F8F8),
+            body: Center(
+              child: CircularProgressIndicator(
+                color: Color(0xFF287C83),
+              ),
+            ),
+          );
+        }
+        return snapshot.data ?? const LoginPage();
+      },
     );
   }
 }
