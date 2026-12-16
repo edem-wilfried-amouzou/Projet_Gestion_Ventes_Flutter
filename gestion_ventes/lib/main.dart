@@ -1,9 +1,11 @@
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'core/supabase_config.dart';
 import 'features/auth/pages/login_page.dart';
+import 'features/auth/pages/reset_password_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -16,12 +18,121 @@ Future<void> main() async {
   runApp(const MyApp());
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class MyApp extends StatefulWidget {
+  const MyApp({
+    super.key,
+    this.authStateStream,
+    this.home,
+  });
+
+  /// Flux d'authentification injectable pour les tests automatisés.
+  final Stream<AuthState>? authStateStream;
+
+  /// Page d'accueil injectable pour les tests automatisés.
+  final Widget? home;
+
+  @override
+  State<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends State<MyApp> {
+  final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
+  final GlobalKey<ScaffoldMessengerState> _scaffoldMessengerKey =
+      GlobalKey<ScaffoldMessengerState>();
+
+  StreamSubscription<AuthState>? _authSubscription;
+  bool _navigationEnCours = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _ecouterAuthentification();
+  }
+
+  void _ecouterAuthentification() {
+    final stream =
+        widget.authStateStream ?? Supabase.instance.client.auth.onAuthStateChange;
+
+    _authSubscription = stream.listen(
+      (AuthState data) {
+        if (data.event == AuthChangeEvent.passwordRecovery &&
+            data.session != null) {
+          _ouvrirResetPassword();
+        }
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        _afficherErreurLien(error);
+      },
+    );
+  }
+
+  void _ouvrirResetPassword() {
+    if (_navigationEnCours) return;
+    _navigationEnCours = true;
+
+    void naviguer() {
+      final navigator = _navigatorKey.currentState;
+      if (navigator == null) {
+        _navigationEnCours = false;
+        return;
+      }
+      navigator
+          .push(
+            MaterialPageRoute<void>(
+              builder: (_) => const ResetPasswordPage(isRecoveryFlow: true),
+            ),
+          )
+          .whenComplete(() {
+            _navigationEnCours = false;
+          });
+    }
+
+    if (_navigatorKey.currentState != null) {
+      naviguer();
+    } else {
+      WidgetsBinding.instance.addPostFrameCallback((_) => naviguer());
+    }
+  }
+
+  void _afficherErreurLien(Object error) {
+    String message =
+        'Le lien de réinitialisation est invalide ou a expiré. '
+        'Veuillez en demander un nouveau.';
+
+    if (error is AuthException) {
+      final lower = error.message.toLowerCase();
+      if (!lower.contains('expired') && !lower.contains('invalid')) {
+        message = error.message;
+      }
+    }
+
+    void afficher() {
+      _scaffoldMessengerKey.currentState?.showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+
+    if (_scaffoldMessengerKey.currentState != null) {
+      afficher();
+    } else {
+      WidgetsBinding.instance.addPostFrameCallback((_) => afficher());
+    }
+  }
+
+  @override
+  void dispose() {
+    _authSubscription?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: _navigatorKey,
+      scaffoldMessengerKey: _scaffoldMessengerKey,
       debugShowCheckedModeBanner: false,
       title: 'Gestion des ventes',
       theme: ThemeData(
@@ -30,7 +141,7 @@ class MyApp extends StatelessWidget {
           seedColor: const Color(0xFF287C83),
         ),
       ),
-      home: const LoginPage(),
+      home: widget.home ?? const LoginPage(),
     );
   }
 }
