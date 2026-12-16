@@ -1,0 +1,264 @@
+import 'package:flutter/material.dart';
+
+import '../../../core/services/role_service.dart';
+import '../services/user_management_service.dart';
+
+class CreateUserPage extends StatefulWidget {
+  const CreateUserPage({
+    super.key,
+    this.onCreateUser,
+  });
+
+  /// Action de création injectable pour les tests.
+  final Future<void> Function({
+    required String email,
+    required String password,
+    required String nom,
+    String? telephone,
+    required String role,
+  })? onCreateUser;
+
+  @override
+  State<CreateUserPage> createState() => _CreateUserPageState();
+}
+
+class _CreateUserPageState extends State<CreateUserPage> {
+  static const _couleurPrincipale = Color(0xFF287C83);
+
+  final _formKey = GlobalKey<FormState>();
+  final _nomController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _telephoneController = TextEditingController();
+  final _passwordController = TextEditingController();
+
+  String _roleSelectionne = RoleService.vendeur;
+  bool _masquerMotDePasse = true;
+  bool _chargement = false;
+
+  @override
+  void dispose() {
+    _nomController.dispose();
+    _emailController.dispose();
+    _telephoneController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _creerCompte() async {
+    if (_chargement || !_formKey.currentState!.validate()) return;
+
+    setState(() => _chargement = true);
+
+    try {
+      if (widget.onCreateUser != null) {
+        await widget.onCreateUser!(
+          email: _emailController.text.trim(),
+          password: _passwordController.text,
+          nom: _nomController.text.trim(),
+          telephone: _telephoneController.text.trim(),
+          role: _roleSelectionne,
+        );
+      } else {
+        await UserManagementService().creerUtilisateur(
+          email: _emailController.text,
+          password: _passwordController.text,
+          nom: _nomController.text,
+          telephone: _telephoneController.text,
+          role: _roleSelectionne,
+        );
+      }
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Compte utilisateur créé avec succès.'),
+          backgroundColor: _couleurPrincipale,
+        ),
+      );
+      Navigator.of(context).pop(true);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.toString().replaceFirst('Exception: ', '')),
+          backgroundColor: Colors.red,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _chargement = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF5F8F8),
+      appBar: AppBar(
+        title: const Text('Créer un utilisateur'),
+        backgroundColor: _couleurPrincipale,
+        foregroundColor: Colors.white,
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextFormField(
+                controller: _nomController,
+                enabled: !_chargement,
+                decoration: InputDecoration(
+                  labelText: 'Nom complet *',
+                  prefixIcon: const Icon(Icons.person_outline),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                validator: (v) {
+                  if (v == null || v.trim().isEmpty) {
+                    return 'Veuillez saisir le nom complet.';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _emailController,
+                enabled: !_chargement,
+                keyboardType: TextInputType.emailAddress,
+                decoration: InputDecoration(
+                  labelText: 'Adresse e-mail *',
+                  prefixIcon: const Icon(Icons.email_outlined),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                validator: (v) {
+                  if (v == null || v.trim().isEmpty) {
+                    return 'Veuillez saisir une adresse e-mail.';
+                  }
+                  if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(v.trim())) {
+                    return 'Adresse e-mail invalide.';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _telephoneController,
+                enabled: !_chargement,
+                keyboardType: TextInputType.phone,
+                decoration: InputDecoration(
+                  labelText: 'Téléphone',
+                  prefixIcon: const Icon(Icons.phone_outlined),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              DropdownButtonFormField<String>(
+                initialValue: _roleSelectionne,
+                decoration: InputDecoration(
+                  labelText: 'Rôle *',
+                  prefixIcon: const Icon(Icons.security_outlined),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                items: const [
+                  RoleService.administrateur,
+                  RoleService.gerant,
+                  RoleService.vendeur,
+                  RoleService.livreur,
+                ]
+                    .map(
+                      (r) => DropdownMenuItem(
+                        value: r,
+                        child: Text(RoleService.nomRole(r)),
+                      ),
+                    )
+                    .toList(),
+                onChanged: _chargement
+                    ? null
+                    : (v) {
+                        if (v != null) {
+                          setState(() => _roleSelectionne = v);
+                        }
+                      },
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _passwordController,
+                enabled: !_chargement,
+                obscureText: _masquerMotDePasse,
+                decoration: InputDecoration(
+                  labelText: 'Mot de passe provisoire *',
+                  prefixIcon: const Icon(Icons.lock_outline),
+                  suffixIcon: IconButton(
+                    icon: Icon(
+                      _masquerMotDePasse
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                    ),
+                    onPressed: () {
+                      setState(() {
+                        _masquerMotDePasse = !_masquerMotDePasse;
+                      });
+                    },
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                validator: (v) {
+                  if (v == null || v.isEmpty) {
+                    return 'Veuillez saisir un mot de passe.';
+                  }
+                  if (v.length < 6) {
+                    return 'Minimum 6 caractères.';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 28),
+              SizedBox(
+                height: 52,
+                child: ElevatedButton(
+                  onPressed: _chargement ? null : _creerCompte,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _couleurPrincipale,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  child: _chargement
+                      ? const SizedBox(
+                          height: 22,
+                          width: 22,
+                          child: CircularProgressIndicator(
+                            color: Colors.white,
+                            strokeWidth: 2.5,
+                          ),
+                        )
+                      : const Text(
+                          'Créer le compte',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
