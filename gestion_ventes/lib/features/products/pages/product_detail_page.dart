@@ -86,13 +86,13 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     }
   }
 
-  Future<void> _supprimer() async {
+  Future<void> _desactiver() async {
     final confirme = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Supprimer le produit'),
+        title: const Text('Désactiver le produit'),
         content: Text(
-          'Voulez-vous supprimer « ${_produit['nom']} » ? Cette action est irréversible.',
+          'Désactiver « ${_produit['nom']} » ? Il ne sera plus disponible à la vente, mais son historique sera conservé.',
         ),
         actions: [
           TextButton(
@@ -100,9 +100,8 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
             child: const Text('Annuler'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Colors.red),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Supprimer'),
+            child: const Text('Désactiver'),
           ),
         ],
       ),
@@ -112,11 +111,11 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
 
     setState(() => _chargement = true);
     try {
-      await _service.supprimerProduit(id: _produit['id']);
+      await _service.desactiverProduit(id: _produit['id']);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Produit supprimé.'),
+          content: Text('Produit désactivé.'),
           backgroundColor: _couleurPrincipale,
         ),
       );
@@ -179,9 +178,9 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                           },
                   ),
                   IconButton(
-                    icon: const Icon(Icons.delete_outline),
-                    tooltip: 'Supprimer',
-                    onPressed: _chargement ? null : _supprimer,
+                    icon: const Icon(Icons.block_outlined),
+                    tooltip: 'Désactiver',
+                    onPressed: _chargement ? null : _desactiver,
                   ),
                 ],
         ),

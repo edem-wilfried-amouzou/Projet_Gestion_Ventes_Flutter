@@ -145,7 +145,6 @@ class _ProductFormPageState extends State<ProductFormPage> {
           categoryId: _categoryId,
           prixVente: prixVente,
           prixAchat: prixAchat,
-          stock: stock,
           seuilAlerte: seuil,
           actif: _actif,
         );
@@ -378,10 +377,14 @@ class _ProductFormPageState extends State<ProductFormPage> {
                     child: TextFormField(
                       controller: _stockController,
                       enabled: !_enregistrement,
+                      readOnly: _estEdition,
                       keyboardType: TextInputType.number,
                       decoration: InputDecoration(
                         labelText: 'Stock *',
                         prefixIcon: const Icon(Icons.warehouse_outlined),
+                        helperText: _estEdition
+                            ? 'Modifiez la quantité depuis l’écran Stock.'
+                            : null,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),

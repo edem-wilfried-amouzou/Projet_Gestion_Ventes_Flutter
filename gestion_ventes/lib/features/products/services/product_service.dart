@@ -96,7 +96,6 @@ class ProductService {
     required dynamic categoryId,
     required num prixVente,
     required num prixAchat,
-    required int stock,
     required int seuilAlerte,
     required bool actif,
   }) async {
@@ -105,7 +104,6 @@ class ProductService {
       nom: nom,
       prixVente: prixVente,
       prixAchat: prixAchat,
-      stock: stock,
       seuilAlerte: seuilAlerte,
     );
 
@@ -117,25 +115,14 @@ class ProductService {
           'category_id': categoryId,
           'prix_vente': prixVente,
           'prix_achat': prixAchat,
-          'stock': stock,
           'seuil_alerte': seuilAlerte,
           'actif': actif,
         })
         .eq('id', id);
   }
 
-  Future<void> supprimerProduit({required dynamic id}) async {
-    try {
-      await _supabase.from('products').delete().eq('id', id);
-    } on PostgrestException catch (e) {
-      if (e.code == '23503') {
-        throw Exception(
-          'Ce produit est lié à des ventes ou mouvements de stock. '
-          'Désactivez-le plutôt que de le supprimer.',
-        );
-      }
-      rethrow;
-    }
+  Future<void> desactiverProduit({required dynamic id}) async {
+    await _supabase.from('products').update({'actif': false}).eq('id', id);
   }
 
   Future<String> televerserImageProduit({
@@ -180,7 +167,7 @@ class ProductService {
     required String nom,
     required num prixVente,
     required num prixAchat,
-    required int stock,
+    int stock = 0,
     required int seuilAlerte,
   }) {
     if (code.trim().isEmpty) {
