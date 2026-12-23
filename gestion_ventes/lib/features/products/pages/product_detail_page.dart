@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../../../core/utils/formatters.dart';
 import '../services/product_label_service.dart';
 import '../services/product_service.dart';
 import 'product_form_page.dart';
@@ -79,7 +80,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Erreur image : $e'),
+          content: Text(messageErreur(e)),
           backgroundColor: Colors.red,
         ),
       );
@@ -126,7 +127,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(e.toString().replaceFirst('Exception: ', '')),
+          content: Text(messageErreur(e)),
           backgroundColor: Colors.red,
         ),
       );
@@ -151,11 +152,11 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
           backgroundColor: _couleurPrincipale,
         ),
       );
-    } catch (error) {
+    } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Impossible de préparer l’étiquette : $error'),
+          content: Text('Impossible de préparer l’étiquette.'),
           backgroundColor: Colors.red,
         ),
       );
@@ -208,11 +209,12 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                             }
                           },
                   ),
-                  IconButton(
+                  if (actif)
+                    IconButton(
                     icon: const Icon(Icons.block_outlined),
                     tooltip: 'Désactiver',
                     onPressed: _chargement ? null : _desactiver,
-                  ),
+                    ),
                 ],
         ),
         body: SingleChildScrollView(
@@ -235,6 +237,11 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                       Image.network(
                         _imageUrlSignee!,
                         fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => const Icon(
+                          Icons.broken_image_outlined,
+                          size: 72,
+                          color: Colors.grey,
+                        ),
                       )
                     else
                       const Icon(
@@ -270,12 +277,12 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                       _LigneInfo('Catégorie', categorie),
                       _LigneInfo(
                         'Prix de vente',
-                        '${_produit['prix_vente'] ?? 0} FCFA',
+                        formatFcfa(_produit['prix_vente']),
                       ),
                       if (!widget.lectureSeule)
                         _LigneInfo(
                           'Prix d’achat',
-                          '${_produit['prix_achat'] ?? 0} FCFA',
+                          formatFcfa(_produit['prix_achat']),
                         ),
                       _LigneInfo(
                         'Stock actuel',
