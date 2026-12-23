@@ -5,6 +5,7 @@ import '../services/product_service.dart';
 import 'categories_page.dart';
 import 'product_detail_page.dart';
 import 'product_form_page.dart';
+import 'stock_page.dart';
 
 class ProductsListPage extends StatefulWidget {
   const ProductsListPage({
@@ -97,6 +98,18 @@ class _ProductsListPageState extends State<ProductsListPage> {
         backgroundColor: _couleurPrincipale,
         foregroundColor: Colors.white,
         actions: [
+          if (!widget.lectureSeule)
+            IconButton(
+              icon: const Icon(Icons.warehouse_outlined),
+              tooltip: 'Gérer le stock',
+              onPressed: () async {
+                await Navigator.push<void>(
+                  context,
+                  MaterialPageRoute(builder: (_) => const StockPage()),
+                );
+                _chargerDonnees();
+              },
+            ),
           if (!widget.lectureSeule)
             IconButton(
               icon: const Icon(Icons.category_outlined),
