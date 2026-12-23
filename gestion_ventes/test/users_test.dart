@@ -1,0 +1,133 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gestion_ventes/core/services/role_service.dart';
+import 'package:gestion_ventes/features/users/pages/create_user_page.dart';
+import 'package:gestion_ventes/features/users/pages/users_list_page.dart';
+import 'package:gestion_ventes/features/users/services/user_management_service.dart';
+
+void main() {
+  final sampleUsers = [
+    {
+      'id': '1',
+      'nom': 'Alice Admin',
+      'telephone': '0600000001',
+      'role': RoleService.administrateur,
+      'actif': true,
+    },
+    {
+      'id': '2',
+      'nom': 'Bob Vendeur',
+      'telephone': '0600000002',
+      'role': RoleService.vendeur,
+      'actif': true,
+    },
+    {
+      'id': '3',
+      'nom': 'Claire Livreur',
+      'telephone': '0600000003',
+      'role': RoleService.livreur,
+      'actif': false,
+    },
+  ];
+
+  group('UserManagementService.filtrerUtilisateurs', () {
+    test('filtre par nom, téléphone, rôle et statut actif', () {
+      expect(
+        UserManagementService.filtrerUtilisateurs(sampleUsers, 'alice').length,
+        1,
+      );
+      expect(
+        UserManagementService.filtrerUtilisateurs(sampleUsers, '000002').length,
+        1,
+      );
+      expect(
+        UserManagementService.filtrerUtilisateurs(
+          sampleUsers,
+          '',
+          roleFiltre: RoleService.vendeur,
+        ).length,
+        1,
+      );
+      expect(
+        UserManagementService.filtrerUtilisateurs(
+          sampleUsers,
+          '',
+          actifFiltre: false,
+        ).length,
+        1,
+      );
+    });
+  });
+
+  group('UsersListPage', () {
+    testWidgets('affiche la liste et filtre avec la barre de recherche', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: UsersListPage(
+            loadUsers: () async => sampleUsers,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Alice Admin'), findsOneWidget);
+      expect(find.text('Bob Vendeur'), findsOneWidget);
+      expect(find.text('Claire Livreur'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), 'Bob');
+      await tester.pump();
+
+      expect(find.text('Bob Vendeur'), findsOneWidget);
+      expect(find.text('Alice Admin'), findsNothing);
+    });
+  });
+
+  group('CreateUserPage', () {
+    testWidgets('valide les champs obligatoires et crée un utilisateur', (
+      WidgetTester tester,
+    ) async {
+      String? createdEmail;
+      String? createdRole;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: CreateUserPage(
+            onCreateUser: ({
+              required email,
+              required password,
+              required nom,
+              telephone,
+              required role,
+            }) async {
+              createdEmail = email;
+              createdRole = role;
+            },
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Créer le compte'));
+      await tester.pump();
+
+      expect(find.text('Veuillez saisir le nom complet.'), findsOneWidget);
+      expect(find.text('Veuillez saisir une adresse e-mail.'), findsOneWidget);
+      expect(createdEmail, isNull);
+
+      await tester.enterText(find.byType(TextFormField).at(0), 'Paul Gérant');
+      await tester.enterText(
+        find.byType(TextFormField).at(1),
+        'paul@exemple.com',
+      );
+      await tester.enterText(find.byType(TextFormField).at(2), '0611223344');
+      await tester.enterText(find.byType(TextFormField).at(3), 'secret123');
+
+      await tester.tap(find.text('Créer le compte'));
+      await tester.pumpAndSettle();
+
+      expect(createdEmail, 'paul@exemple.com');
+      expect(createdRole, RoleService.vendeur);
+    });
+  });
+}
