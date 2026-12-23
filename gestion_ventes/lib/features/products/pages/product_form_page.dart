@@ -1,7 +1,9 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
+import '../../../core/utils/formatters.dart';
 import '../services/category_service.dart';
 import '../services/product_service.dart';
 import 'categories_page.dart';
@@ -54,10 +56,10 @@ class _ProductFormPageState extends State<ProductFormPage> {
     _codeController = TextEditingController(text: p?['code'] as String? ?? '');
     _nomController = TextEditingController(text: p?['nom'] as String? ?? '');
     _prixVenteController = TextEditingController(
-      text: p?['prix_vente']?.toString() ?? '',
+      text: p?['prix_vente'] == null ? '' : montantEntier(p!['prix_vente']),
     );
     _prixAchatController = TextEditingController(
-      text: p?['prix_achat']?.toString() ?? '0',
+      text: montantEntier(p?['prix_achat']),
     );
     _stockController = TextEditingController(
       text: p?['stock']?.toString() ?? '0',
@@ -100,7 +102,7 @@ class _ProductFormPageState extends State<ProductFormPage> {
       setState(() => _chargementCategories = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Impossible de charger les catégories : $e'),
+          content: Text(messageErreur(e)),
           backgroundColor: Colors.red,
         ),
       );
@@ -121,8 +123,8 @@ class _ProductFormPageState extends State<ProductFormPage> {
 
     setState(() => _enregistrement = true);
     try {
-      final prixVente = num.parse(_prixVenteController.text.replaceAll(',', '.'));
-      final prixAchat = num.parse(_prixAchatController.text.replaceAll(',', '.'));
+      final prixVente = int.parse(_prixVenteController.text.trim());
+      final prixAchat = int.parse(_prixAchatController.text.trim());
       final stock = int.parse(_stockController.text.trim());
       final seuil = int.parse(_seuilController.text.trim());
 
@@ -175,7 +177,7 @@ class _ProductFormPageState extends State<ProductFormPage> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Erreur : $e'),
+          content: Text(messageErreur(e)),
           backgroundColor: Colors.red,
         ),
       );
@@ -275,6 +277,7 @@ class _ProductFormPageState extends State<ProductFormPage> {
                 children: [
                   Expanded(
                     child: DropdownButtonFormField<dynamic>(
+                      isExpanded: true,
                       initialValue: _categories.any((c) => c['id'] == _categoryId)
                           ? _categoryId
                           : null,
@@ -321,20 +324,17 @@ class _ProductFormPageState extends State<ProductFormPage> {
                     child: TextFormField(
                       controller: _prixVenteController,
                       enabled: !_enregistrement,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                       decoration: InputDecoration(
-                        labelText: 'Prix de vente *',
+                        labelText: 'Prix de vente (FCFA) *',
                         prefixIcon: const Icon(Icons.sell_outlined),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
                       validator: (v) {
-                        final val = num.tryParse(
-                          (v ?? '').replaceAll(',', '.'),
-                        );
+                        final val = int.tryParse((v ?? '').trim());
                         if (val == null || val <= 0) {
                           return 'Prix > 0 requis.';
                         }
@@ -347,20 +347,17 @@ class _ProductFormPageState extends State<ProductFormPage> {
                     child: TextFormField(
                       controller: _prixAchatController,
                       enabled: !_enregistrement,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                       decoration: InputDecoration(
-                        labelText: 'Prix d’achat *',
+                        labelText: 'Prix d’achat (FCFA) *',
                         prefixIcon: const Icon(Icons.shopping_bag_outlined),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
                       validator: (v) {
-                        final val = num.tryParse(
-                          (v ?? '').replaceAll(',', '.'),
-                        );
+                        final val = int.tryParse((v ?? '').trim());
                         if (val == null || val < 0) {
                           return 'Prix >= 0 requis.';
                         }
