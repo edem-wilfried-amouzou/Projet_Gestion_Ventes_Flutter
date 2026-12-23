@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../services/product_label_service.dart';
 import '../services/product_service.dart';
 import 'product_form_page.dart';
 
@@ -23,6 +24,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   static const _couleurPrincipale = Color(0xFF287C83);
 
   final _service = ProductService();
+  final _labelService = ProductLabelService();
   late Map<String, dynamic> _produit;
   String? _imageUrlSignee;
   bool _chargement = false;
@@ -125,6 +127,35 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(e.toString().replaceFirst('Exception: ', '')),
+          backgroundColor: Colors.red,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _chargement = false);
+    }
+  }
+
+  Future<void> _imprimerEtiquette() async {
+    setState(() => _chargement = true);
+    try {
+      final imprimee = await _labelService.imprimerEtiquette(
+        code: (_produit['code'] as String).trim(),
+        nom: _produit['nom'] as String? ?? 'Produit',
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            imprimee ? 'Étiquette envoyée à l’impression.' : 'Impression annulée.',
+          ),
+          backgroundColor: _couleurPrincipale,
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Impossible de préparer l’étiquette : $error'),
           backgroundColor: Colors.red,
         ),
       );
@@ -289,6 +320,12 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                         SelectableText(
                           codeProduit,
                           style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        const SizedBox(height: 12),
+                        FilledButton.icon(
+                          onPressed: _chargement ? null : _imprimerEtiquette,
+                          icon: const Icon(Icons.print_outlined),
+                          label: const Text('Imprimer l’étiquette'),
                         ),
                       ],
                     ),
