@@ -88,6 +88,47 @@ void main() {
   });
 
   group('ProductFormPage', () {
+    testWidgets('remplit le code produit depuis le scanner', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ProductFormPage(
+            loadCategories: () async => sampleCategories,
+            scanProductCode: (_) async => '3012345678900',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('Scanner le code produit'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('3012345678900'), findsOneWidget);
+    });
+
+    testWidgets('génère un identifiant interne pour le QR du produit', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ProductFormPage(
+            loadCategories: () async => sampleCategories,
+            generateInternalCode: () => 'PRD-TEST-001',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('Générer un code QR interne'));
+      await tester.pump();
+
+      final codeField = tester.widget<TextFormField>(
+        find.byType(TextFormField).first,
+      );
+      expect(codeField.controller!.text, 'PRD-TEST-001');
+    });
+
     testWidgets('valide les champs obligatoires et enregistre un produit', (
       WidgetTester tester,
     ) async {

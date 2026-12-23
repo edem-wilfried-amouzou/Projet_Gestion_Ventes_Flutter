@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 import '../services/product_service.dart';
 import 'product_form_page.dart';
@@ -135,6 +136,8 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
 
   @override
   Widget build(BuildContext context) {
+    final codeProduit = (_produit['code'] as String?)?.trim() ?? '';
+    final codeInterne = codeProduit.startsWith('PRD-');
     final categorie = (_produit['categories'] is Map)
         ? (_produit['categories']['nom'] as String? ?? 'Sans catégorie')
         : 'Sans catégorie';
@@ -259,6 +262,40 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                   ),
                 ),
               ),
+              if (codeInterne) ...[
+                const SizedBox(height: 16),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      children: [
+                        const Text(
+                          'QR code du produit',
+                          style: TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        const SizedBox(height: 8),
+                        const Text(
+                          'À utiliser comme étiquette si le produit n’a pas de code-barres.',
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 12),
+                        QrImageView(
+                          data: codeProduit,
+                          version: QrVersions.auto,
+                          size: 200,
+                          gapless: false,
+                          semanticsLabel:
+                              'QR code du produit ${_produit['nom'] ?? ''}',
+                        ),
+                        SelectableText(
+                          codeProduit,
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
         ),

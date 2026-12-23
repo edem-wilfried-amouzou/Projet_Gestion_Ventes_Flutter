@@ -1,8 +1,11 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
 import '../services/category_service.dart';
 import '../services/product_service.dart';
 import 'categories_page.dart';
+import 'product_code_scanner_page.dart';
 
 class ProductFormPage extends StatefulWidget {
   const ProductFormPage({
@@ -10,11 +13,15 @@ class ProductFormPage extends StatefulWidget {
     this.produit,
     this.loadCategories,
     this.onSaveProduct,
+    this.scanProductCode,
+    this.generateInternalCode,
   });
 
   final Map<String, dynamic>? produit;
   final Future<List<Map<String, dynamic>>> Function()? loadCategories;
   final Future<void> Function(Map<String, dynamic> payload)? onSaveProduct;
+  final Future<String?> Function(BuildContext context)? scanProductCode;
+  final String Function()? generateInternalCode;
 
   @override
   State<ProductFormPage> createState() => _ProductFormPageState();
@@ -178,6 +185,30 @@ class _ProductFormPageState extends State<ProductFormPage> {
     }
   }
 
+  Future<void> _scannerCode() async {
+    final code = widget.scanProductCode != null
+        ? await widget.scanProductCode!(context)
+        : await Navigator.of(context).push<String>(
+            MaterialPageRoute(builder: (_) => const ProductCodeScannerPage()),
+          );
+    if (code == null || !mounted) return;
+    setState(() => _codeController.text = code);
+  }
+
+  void _genererCodeInterne() {
+    final code = widget.generateInternalCode?.call() ?? _creerCodeInterne();
+    setState(() => _codeController.text = code);
+  }
+
+  String _creerCodeInterne() {
+    final random = Random.secure();
+    final partieAleatoire = List.generate(
+      12,
+      (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+    ).join().toUpperCase();
+    return 'PRD-$partieAleatoire';
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -194,19 +225,36 @@ class _ProductFormPageState extends State<ProductFormPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              TextFormField(
-                controller: _codeController,
-                enabled: !_enregistrement,
-                decoration: InputDecoration(
-                  labelText: 'Code produit *',
-                  prefixIcon: const Icon(Icons.qr_code_2_outlined),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      controller: _codeController,
+                      enabled: !_enregistrement,
+                      decoration: InputDecoration(
+                        labelText: 'Code-barres ou code interne *',
+                        prefixIcon: const Icon(Icons.qr_code_2_outlined),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      validator: (v) => (v == null || v.trim().isEmpty)
+                          ? 'Le code produit est obligatoire.'
+                          : null,
+                    ),
                   ),
-                ),
-                validator: (v) => (v == null || v.trim().isEmpty)
-                    ? 'Le code produit est obligatoire.'
-                    : null,
+                  const SizedBox(width: 8),
+                  IconButton.filledTonal(
+                    tooltip: 'Scanner le code produit',
+                    onPressed: _enregistrement ? null : _scannerCode,
+                    icon: const Icon(Icons.document_scanner_outlined),
+                  ),
+                  IconButton.filledTonal(
+                    tooltip: 'Générer un code QR interne',
+                    onPressed: _enregistrement ? null : _genererCodeInterne,
+                    icon: const Icon(Icons.qr_code_2),
+                  ),
+                ],
               ),
               const SizedBox(height: 16),
               TextFormField(
