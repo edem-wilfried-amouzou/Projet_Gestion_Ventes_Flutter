@@ -1,8 +1,8 @@
-
 import 'package:flutter/material.dart';
 
 import '../../../core/widgets/logout_button.dart';
 import '../../products/pages/products_list_page.dart';
+import '../../products/pages/stock_page.dart';
 
 class VendeurDashboardPage extends StatelessWidget {
   const VendeurDashboardPage({super.key});
@@ -70,6 +70,16 @@ class VendeurDashboardPage extends StatelessWidget {
                         builder: (_) =>
                             const ProductsListPage(lectureSeule: true),
                       ),
+                    );
+                  },
+                ),
+                _VendeurCard(
+                  titre: 'Stock',
+                  icone: Icons.warehouse_outlined,
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const StockPage(lectureSeule: true)),
                     );
                   },
                 ),
