@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
+import '../../../core/utils/formatters.dart';
+import '../services/product_label_service.dart';
 import '../services/product_service.dart';
 import 'product_form_page.dart';
 
@@ -22,6 +25,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   static const _couleurPrincipale = Color(0xFF287C83);
 
   final _service = ProductService();
+  final _labelService = ProductLabelService();
   late Map<String, dynamic> _produit;
   String? _imageUrlSignee;
   bool _chargement = false;
@@ -76,7 +80,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Erreur image : $e'),
+          content: Text(messageErreur(e)),
           backgroundColor: Colors.red,
         ),
       );
@@ -85,13 +89,13 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     }
   }
 
-  Future<void> _supprimer() async {
+  Future<void> _desactiver() async {
     final confirme = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Supprimer le produit'),
+        title: const Text('Désactiver le produit'),
         content: Text(
-          'Voulez-vous supprimer « ${_produit['nom']} » ? Cette action est irréversible.',
+          'Désactiver « ${_produit['nom']} » ? Il ne sera plus disponible à la vente, mais son historique sera conservé.',
         ),
         actions: [
           TextButton(
@@ -99,9 +103,8 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
             child: const Text('Annuler'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Colors.red),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Supprimer'),
+            child: const Text('Désactiver'),
           ),
         ],
       ),
@@ -111,11 +114,11 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
 
     setState(() => _chargement = true);
     try {
-      await _service.supprimerProduit(id: _produit['id']);
+      await _service.desactiverProduit(id: _produit['id']);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Produit supprimé.'),
+          content: Text('Produit désactivé.'),
           backgroundColor: _couleurPrincipale,
         ),
       );
@@ -124,7 +127,36 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(e.toString().replaceFirst('Exception: ', '')),
+          content: Text(messageErreur(e)),
+          backgroundColor: Colors.red,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _chargement = false);
+    }
+  }
+
+  Future<void> _imprimerEtiquette() async {
+    setState(() => _chargement = true);
+    try {
+      final imprimee = await _labelService.imprimerEtiquette(
+        code: (_produit['code'] as String).trim(),
+        nom: _produit['nom'] as String? ?? 'Produit',
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            imprimee ? 'Étiquette envoyée à l’impression.' : 'Impression annulée.',
+          ),
+          backgroundColor: _couleurPrincipale,
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Impossible de préparer l’étiquette.'),
           backgroundColor: Colors.red,
         ),
       );
@@ -135,6 +167,8 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
 
   @override
   Widget build(BuildContext context) {
+    final codeProduit = (_produit['code'] as String?)?.trim() ?? '';
+    final codeInterne = codeProduit.startsWith('PRD-');
     final categorie = (_produit['categories'] is Map)
         ? (_produit['categories']['nom'] as String? ?? 'Sans catégorie')
         : 'Sans catégorie';
@@ -175,11 +209,12 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                             }
                           },
                   ),
-                  IconButton(
-                    icon: const Icon(Icons.delete_outline),
-                    tooltip: 'Supprimer',
-                    onPressed: _chargement ? null : _supprimer,
-                  ),
+                  if (actif)
+                    IconButton(
+                    icon: const Icon(Icons.block_outlined),
+                    tooltip: 'Désactiver',
+                    onPressed: _chargement ? null : _desactiver,
+                    ),
                 ],
         ),
         body: SingleChildScrollView(
@@ -202,6 +237,11 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                       Image.network(
                         _imageUrlSignee!,
                         fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => const Icon(
+                          Icons.broken_image_outlined,
+                          size: 72,
+                          color: Colors.grey,
+                        ),
                       )
                     else
                       const Icon(
@@ -237,12 +277,12 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                       _LigneInfo('Catégorie', categorie),
                       _LigneInfo(
                         'Prix de vente',
-                        '${_produit['prix_vente'] ?? 0} FCFA',
+                        formatFcfa(_produit['prix_vente']),
                       ),
                       if (!widget.lectureSeule)
                         _LigneInfo(
                           'Prix d’achat',
-                          '${_produit['prix_achat'] ?? 0} FCFA',
+                          formatFcfa(_produit['prix_achat']),
                         ),
                       _LigneInfo(
                         'Stock actuel',
@@ -259,6 +299,46 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                   ),
                 ),
               ),
+              if (codeInterne) ...[
+                const SizedBox(height: 16),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      children: [
+                        const Text(
+                          'QR code du produit',
+                          style: TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        const SizedBox(height: 8),
+                        const Text(
+                          'À utiliser comme étiquette si le produit n’a pas de code-barres.',
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 12),
+                        QrImageView(
+                          data: codeProduit,
+                          version: QrVersions.auto,
+                          size: 200,
+                          gapless: false,
+                          semanticsLabel:
+                              'QR code du produit ${_produit['nom'] ?? ''}',
+                        ),
+                        SelectableText(
+                          codeProduit,
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        const SizedBox(height: 12),
+                        FilledButton.icon(
+                          onPressed: _chargement ? null : _imprimerEtiquette,
+                          icon: const Icon(Icons.print_outlined),
+                          label: const Text('Imprimer l’étiquette'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
         ),

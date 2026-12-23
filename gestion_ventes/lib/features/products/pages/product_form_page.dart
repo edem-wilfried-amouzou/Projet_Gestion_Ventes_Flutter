@@ -1,8 +1,13 @@
-import 'package:flutter/material.dart';
+import 'dart:math';
 
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../../../core/utils/formatters.dart';
 import '../services/category_service.dart';
 import '../services/product_service.dart';
 import 'categories_page.dart';
+import 'product_code_scanner_page.dart';
 
 class ProductFormPage extends StatefulWidget {
   const ProductFormPage({
@@ -10,11 +15,15 @@ class ProductFormPage extends StatefulWidget {
     this.produit,
     this.loadCategories,
     this.onSaveProduct,
+    this.scanProductCode,
+    this.generateInternalCode,
   });
 
   final Map<String, dynamic>? produit;
   final Future<List<Map<String, dynamic>>> Function()? loadCategories;
   final Future<void> Function(Map<String, dynamic> payload)? onSaveProduct;
+  final Future<String?> Function(BuildContext context)? scanProductCode;
+  final String Function()? generateInternalCode;
 
   @override
   State<ProductFormPage> createState() => _ProductFormPageState();
@@ -47,10 +56,10 @@ class _ProductFormPageState extends State<ProductFormPage> {
     _codeController = TextEditingController(text: p?['code'] as String? ?? '');
     _nomController = TextEditingController(text: p?['nom'] as String? ?? '');
     _prixVenteController = TextEditingController(
-      text: p?['prix_vente']?.toString() ?? '',
+      text: p?['prix_vente'] == null ? '' : montantEntier(p!['prix_vente']),
     );
     _prixAchatController = TextEditingController(
-      text: p?['prix_achat']?.toString() ?? '0',
+      text: montantEntier(p?['prix_achat']),
     );
     _stockController = TextEditingController(
       text: p?['stock']?.toString() ?? '0',
@@ -93,7 +102,7 @@ class _ProductFormPageState extends State<ProductFormPage> {
       setState(() => _chargementCategories = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Impossible de charger les catégories : $e'),
+          content: Text(messageErreur(e)),
           backgroundColor: Colors.red,
         ),
       );
@@ -114,8 +123,8 @@ class _ProductFormPageState extends State<ProductFormPage> {
 
     setState(() => _enregistrement = true);
     try {
-      final prixVente = num.parse(_prixVenteController.text.replaceAll(',', '.'));
-      final prixAchat = num.parse(_prixAchatController.text.replaceAll(',', '.'));
+      final prixVente = int.parse(_prixVenteController.text.trim());
+      final prixAchat = int.parse(_prixAchatController.text.trim());
       final stock = int.parse(_stockController.text.trim());
       final seuil = int.parse(_seuilController.text.trim());
 
@@ -138,7 +147,6 @@ class _ProductFormPageState extends State<ProductFormPage> {
           categoryId: _categoryId,
           prixVente: prixVente,
           prixAchat: prixAchat,
-          stock: stock,
           seuilAlerte: seuil,
           actif: _actif,
         );
@@ -169,13 +177,37 @@ class _ProductFormPageState extends State<ProductFormPage> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Erreur : $e'),
+          content: Text(messageErreur(e)),
           backgroundColor: Colors.red,
         ),
       );
     } finally {
       if (mounted) setState(() => _enregistrement = false);
     }
+  }
+
+  Future<void> _scannerCode() async {
+    final code = widget.scanProductCode != null
+        ? await widget.scanProductCode!(context)
+        : await Navigator.of(context).push<String>(
+            MaterialPageRoute(builder: (_) => const ProductCodeScannerPage()),
+          );
+    if (code == null || !mounted) return;
+    setState(() => _codeController.text = code);
+  }
+
+  void _genererCodeInterne() {
+    final code = widget.generateInternalCode?.call() ?? _creerCodeInterne();
+    setState(() => _codeController.text = code);
+  }
+
+  String _creerCodeInterne() {
+    final random = Random.secure();
+    final partieAleatoire = List.generate(
+      12,
+      (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+    ).join().toUpperCase();
+    return 'PRD-$partieAleatoire';
   }
 
   @override
@@ -194,19 +226,36 @@ class _ProductFormPageState extends State<ProductFormPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              TextFormField(
-                controller: _codeController,
-                enabled: !_enregistrement,
-                decoration: InputDecoration(
-                  labelText: 'Code produit *',
-                  prefixIcon: const Icon(Icons.qr_code_2_outlined),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      controller: _codeController,
+                      enabled: !_enregistrement,
+                      decoration: InputDecoration(
+                        labelText: 'Code-barres ou code interne *',
+                        prefixIcon: const Icon(Icons.qr_code_2_outlined),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      validator: (v) => (v == null || v.trim().isEmpty)
+                          ? 'Le code produit est obligatoire.'
+                          : null,
+                    ),
                   ),
-                ),
-                validator: (v) => (v == null || v.trim().isEmpty)
-                    ? 'Le code produit est obligatoire.'
-                    : null,
+                  const SizedBox(width: 8),
+                  IconButton.filledTonal(
+                    tooltip: 'Scanner le code produit',
+                    onPressed: _enregistrement ? null : _scannerCode,
+                    icon: const Icon(Icons.document_scanner_outlined),
+                  ),
+                  IconButton.filledTonal(
+                    tooltip: 'Générer un code QR interne',
+                    onPressed: _enregistrement ? null : _genererCodeInterne,
+                    icon: const Icon(Icons.qr_code_2),
+                  ),
+                ],
               ),
               const SizedBox(height: 16),
               TextFormField(
@@ -228,6 +277,7 @@ class _ProductFormPageState extends State<ProductFormPage> {
                 children: [
                   Expanded(
                     child: DropdownButtonFormField<dynamic>(
+                      isExpanded: true,
                       initialValue: _categories.any((c) => c['id'] == _categoryId)
                           ? _categoryId
                           : null,
@@ -274,20 +324,17 @@ class _ProductFormPageState extends State<ProductFormPage> {
                     child: TextFormField(
                       controller: _prixVenteController,
                       enabled: !_enregistrement,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                       decoration: InputDecoration(
-                        labelText: 'Prix de vente *',
+                        labelText: 'Prix de vente (FCFA) *',
                         prefixIcon: const Icon(Icons.sell_outlined),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
                       validator: (v) {
-                        final val = num.tryParse(
-                          (v ?? '').replaceAll(',', '.'),
-                        );
+                        final val = int.tryParse((v ?? '').trim());
                         if (val == null || val <= 0) {
                           return 'Prix > 0 requis.';
                         }
@@ -300,20 +347,17 @@ class _ProductFormPageState extends State<ProductFormPage> {
                     child: TextFormField(
                       controller: _prixAchatController,
                       enabled: !_enregistrement,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                       decoration: InputDecoration(
-                        labelText: 'Prix d’achat *',
+                        labelText: 'Prix d’achat (FCFA) *',
                         prefixIcon: const Icon(Icons.shopping_bag_outlined),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
                       validator: (v) {
-                        final val = num.tryParse(
-                          (v ?? '').replaceAll(',', '.'),
-                        );
+                        final val = int.tryParse((v ?? '').trim());
                         if (val == null || val < 0) {
                           return 'Prix >= 0 requis.';
                         }
@@ -330,10 +374,14 @@ class _ProductFormPageState extends State<ProductFormPage> {
                     child: TextFormField(
                       controller: _stockController,
                       enabled: !_enregistrement,
+                      readOnly: _estEdition,
                       keyboardType: TextInputType.number,
                       decoration: InputDecoration(
                         labelText: 'Stock *',
                         prefixIcon: const Icon(Icons.warehouse_outlined),
+                        helperText: _estEdition
+                            ? 'Modifiez la quantité depuis l’écran Stock.'
+                            : null,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),

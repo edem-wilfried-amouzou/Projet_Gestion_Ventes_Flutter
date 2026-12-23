@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/utils/formatters.dart';
 import '../services/category_service.dart';
 import '../services/product_service.dart';
 import 'categories_page.dart';
+import 'product_code_scanner_page.dart';
 import 'product_detail_page.dart';
 import 'product_form_page.dart';
+import 'stock_page.dart';
 
 class ProductsListPage extends StatefulWidget {
   const ProductsListPage({
@@ -71,10 +74,22 @@ class _ProductsListPageState extends State<ProductsListPage> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _erreur = 'Impossible de charger les produits : $e';
+        _erreur = messageErreur(e);
         _chargement = false;
       });
     }
+  }
+
+  Future<void> _scannerRecherche() async {
+    final code = await Navigator.of(context).push<String>(
+      MaterialPageRoute(builder: (_) => const ProductCodeScannerPage()),
+    );
+    if (code == null || !mounted) return;
+    setState(() {
+      _categorieFiltre = null;
+      _stockFaibleUniquement = false;
+      _searchController.text = code;
+    });
   }
 
   List<Map<String, dynamic>> get _produitsFiltres {
@@ -97,6 +112,18 @@ class _ProductsListPageState extends State<ProductsListPage> {
         backgroundColor: _couleurPrincipale,
         foregroundColor: Colors.white,
         actions: [
+          if (!widget.lectureSeule)
+            IconButton(
+              icon: const Icon(Icons.warehouse_outlined),
+              tooltip: 'Gérer le stock',
+              onPressed: () async {
+                await Navigator.push<void>(
+                  context,
+                  MaterialPageRoute(builder: (_) => const StockPage()),
+                );
+                _chargerDonnees();
+              },
+            ),
           if (!widget.lectureSeule)
             IconButton(
               icon: const Icon(Icons.category_outlined),
@@ -148,15 +175,19 @@ class _ProductsListPageState extends State<ProductsListPage> {
                   decoration: InputDecoration(
                     hintText: 'Rechercher par nom, code ou catégorie...',
                     prefixIcon: const Icon(Icons.search),
-                    suffixIcon: _searchController.text.isNotEmpty
+                    suffixIcon: _searchController.text.isEmpty
                         ? IconButton(
+                            icon: const Icon(Icons.qr_code_scanner),
+                            tooltip: 'Rechercher par scan',
+                            onPressed: _scannerRecherche,
+                          )
+                        : IconButton(
                             icon: const Icon(Icons.clear),
                             onPressed: () {
                               _searchController.clear();
                               setState(() {});
                             },
-                          )
-                        : null,
+                          ),
                     isDense: true,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -287,7 +318,7 @@ class _ProductsListPageState extends State<ProductsListPage> {
                                           spacing: 6,
                                           children: [
                                             Text(
-                                              '$prix FCFA',
+                                              formatFcfa(prix),
                                               style: const TextStyle(
                                                 fontWeight: FontWeight.bold,
                                                 color: _couleurPrincipale,
