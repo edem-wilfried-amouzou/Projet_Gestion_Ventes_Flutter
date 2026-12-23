@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/utils/formatters.dart';
 import '../controllers/stock_controller.dart';
 import '../models/stock_movement.dart';
 import 'product_code_scanner_page.dart';
 
 class StockPage extends StatefulWidget {
-  const StockPage({super.key, this.controller});
+  const StockPage({super.key, this.controller, this.lectureSeule = false});
 
   final StockController? controller;
+  final bool lectureSeule;
 
   @override
   State<StockPage> createState() => _StockPageState();
@@ -69,22 +71,11 @@ class _StockPageState extends State<StockPage> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(_messageErreur(error)),
+          content: Text(messageErreur(error)),
           backgroundColor: Colors.red,
         ),
       );
     }
-  }
-
-  String _messageErreur(Object error) {
-    final message = error.toString().replaceFirst('Exception: ', '');
-    if (message.contains('23514') || message.contains('négatif')) {
-      return 'Le stock ne peut pas devenir négatif.';
-    }
-    if (message.contains('42501') || message.contains('Accès refusé')) {
-      return 'Vous n’avez pas le droit de modifier le stock.';
-    }
-    return 'Impossible d’enregistrer le mouvement : $message';
   }
 
   @override
@@ -124,7 +115,9 @@ class _StockPageState extends State<StockPage> {
               ),
             ),
           ),
-          floatingActionButton: FloatingActionButton.extended(
+          floatingActionButton: widget.lectureSeule
+              ? null
+              : FloatingActionButton.extended(
             backgroundColor: _primary,
             foregroundColor: Colors.white,
             onPressed: _controller.loading || _controller.saving
@@ -137,7 +130,7 @@ class _StockPageState extends State<StockPage> {
               ? const Center(child: CircularProgressIndicator(color: _primary))
               : _controller.error != null && _controller.products.isEmpty
                   ? _ErreurStock(
-                      message: _messageErreur(_controller.error!),
+                      message: messageErreur(_controller.error!),
                       onRetry: _controller.load,
                     )
                   : _selectedTab == 0
@@ -364,13 +357,17 @@ class _MovementDialogState extends State<_MovementDialog> {
                 children: [
                   Expanded(
                     child: DropdownButtonFormField<int>(
+                      isExpanded: true,
                       initialValue: _productId,
                       decoration: const InputDecoration(labelText: 'Produit'),
                       items: widget.products.map((product) {
                         final id = (product['id'] as num).toInt();
                         return DropdownMenuItem(
                           value: id,
-                          child: Text(product['nom'] as String? ?? 'Produit'),
+                          child: Text(
+                            product['nom'] as String? ?? 'Produit',
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         );
                       }).toList(),
                       onChanged: (value) {
