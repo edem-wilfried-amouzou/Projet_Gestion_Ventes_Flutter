@@ -21,6 +21,14 @@ class RoleService {
     ].contains(role);
   }
 
+  /// Normalise un rôle issu de la base de données et retourne `null` s'il est inconnu.
+  static String? normaliserRole(String? role) {
+    if (role == null) return null;
+    final nettoye = role.trim().toLowerCase();
+    if (nettoye == 'livreure') return livreur;
+    return estRoleValide(nettoye) ? nettoye : null;
+  }
+
   static String nomRole(String role) {
     switch (role) {
       case administrateur:

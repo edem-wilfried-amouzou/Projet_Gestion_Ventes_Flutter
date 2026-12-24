@@ -206,30 +206,43 @@ class _CreateUserPageState extends State<CreateUserPage> {
                   ),
                 ),
                 const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  initialValue: _roleSelectionne,
-                  decoration: InputDecoration(
-                    labelText: 'Rôle *',
-                    prefixIcon: const Icon(Icons.security_outlined),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  items: RoleService.rolesPersonnelAttribuables
-                      .map(
-                        (r) => DropdownMenuItem(
-                          value: r,
-                          child: Text(RoleService.nomRole(r)),
+                Builder(
+                  builder: (context) {
+                    final rolesDisponibles = RoleService
+                        .rolesPersonnelAttribuables
+                        .toSet()
+                        .toList();
+                    final valeurSelectionnee =
+                        rolesDisponibles.contains(_roleSelectionne)
+                        ? _roleSelectionne
+                        : rolesDisponibles.first;
+
+                    return DropdownButtonFormField<String>(
+                      initialValue: valeurSelectionnee,
+                      decoration: InputDecoration(
+                        labelText: 'Rôle *',
+                        prefixIcon: const Icon(Icons.security_outlined),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
                         ),
-                      )
-                      .toList(),
-                  onChanged: _chargement
-                      ? null
-                      : (v) {
-                          if (v != null) {
-                            setState(() => _roleSelectionne = v);
-                          }
-                        },
+                      ),
+                      items: rolesDisponibles
+                          .map(
+                            (r) => DropdownMenuItem(
+                              value: r,
+                              child: Text(RoleService.nomRole(r)),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: _chargement
+                          ? null
+                          : (v) {
+                              if (v != null) {
+                                setState(() => _roleSelectionne = v);
+                              }
+                            },
+                    );
+                  },
                 ),
                 const SizedBox(height: 12),
                 SwitchListTile(

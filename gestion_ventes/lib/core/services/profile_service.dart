@@ -3,12 +3,13 @@ import 'dart:typed_data';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class ProfileService {
-  ProfileService({SupabaseClient? client})
-    : _supabase = client ?? Supabase.instance.client;
+  ProfileService({SupabaseClient? client}) : _client = client;
 
   static const String bucketPhotosProfils = 'photos_profils';
 
-  final SupabaseClient _supabase;
+  final SupabaseClient? _client;
+
+  SupabaseClient get _supabase => _client ?? Supabase.instance.client;
 
   Future<Map<String, dynamic>?> recupererProfil() async {
     final utilisateur = _supabase.auth.currentUser;

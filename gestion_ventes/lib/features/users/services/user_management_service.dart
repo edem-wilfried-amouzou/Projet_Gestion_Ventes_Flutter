@@ -8,18 +8,22 @@ import '../../../core/services/profile_service.dart';
 import '../../../core/services/role_service.dart';
 
 class UserManagementService {
-  UserManagementService({SupabaseClient? client})
-    : _supabase = client ?? Supabase.instance.client,
-      _profileService = ProfileService(
-        client: client ?? Supabase.instance.client,
-      );
+  UserManagementService({SupabaseClient? client}) : _client = client;
 
   static const String bucketPhotosProfils = ProfileService.bucketPhotosProfils;
 
-  final SupabaseClient _supabase;
-  final ProfileService _profileService;
+  final SupabaseClient? _client;
 
-  String? get utilisateurConnecteId => _supabase.auth.currentUser?.id;
+  SupabaseClient get _supabase => _client ?? Supabase.instance.client;
+  ProfileService get _profileService => ProfileService(client: _supabase);
+
+  String? get utilisateurConnecteId {
+    try {
+      return _supabase.auth.currentUser?.id;
+    } catch (_) {
+      return null;
+    }
+  }
 
   Future<List<Map<String, dynamic>>> listerUtilisateurs() async {
     final response = await _supabase

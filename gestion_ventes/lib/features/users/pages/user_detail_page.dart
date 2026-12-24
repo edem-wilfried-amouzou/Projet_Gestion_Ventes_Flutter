@@ -25,7 +25,7 @@ class _UserDetailPageState extends State<UserDetailPage> {
 
   late final TextEditingController _nomController;
   late final TextEditingController _telephoneController;
-  late String _roleActuel;
+  String? _roleActuel;
   late bool _actif;
   String? _photoPath;
   String? _photoUrlSignee;
@@ -45,8 +45,9 @@ class _UserDetailPageState extends State<UserDetailPage> {
     _telephoneController = TextEditingController(
       text: widget.utilisateur['telephone'] as String? ?? '',
     );
-    _roleActuel =
-        widget.utilisateur['role'] as String? ?? RoleService.vendeur;
+    _roleActuel = RoleService.normaliserRole(
+      widget.utilisateur['role'] as String?,
+    );
     _actif = widget.utilisateur['actif'] == true;
     _photoPath = widget.utilisateur['photo'] as String?;
     _chargerPhotoSignee();
@@ -343,7 +344,7 @@ class _UserDetailPageState extends State<UserDetailPage> {
                 const SizedBox(height: 16),
                 if (_roleActuel == RoleService.administrateur)
                   TextFormField(
-                    initialValue: RoleService.nomRole(_roleActuel),
+                    initialValue: RoleService.nomRole(RoleService.administrateur),
                     readOnly: true,
                     decoration: InputDecoration(
                       labelText: 'Rôle',
@@ -354,26 +355,41 @@ class _UserDetailPageState extends State<UserDetailPage> {
                     ),
                   )
                 else
-                  DropdownButtonFormField<String>(
-                    initialValue: _roleActuel,
-                    decoration: InputDecoration(
-                      labelText: 'Rôle',
-                      prefixIcon: const Icon(Icons.security_outlined),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    items: RoleService.rolesPersonnelAttribuables
-                        .map(
-                          (r) => DropdownMenuItem(
-                            value: r,
-                            child: Text(RoleService.nomRole(r)),
+                  Builder(
+                    builder: (context) {
+                      final rolesDisponibles = RoleService
+                          .rolesPersonnelAttribuables
+                          .toSet()
+                          .toList();
+                      final valeurSelectionnee =
+                          (_roleActuel != null &&
+                              rolesDisponibles.contains(_roleActuel))
+                          ? _roleActuel
+                          : null;
+
+                      return DropdownButtonFormField<String>(
+                        initialValue: valeurSelectionnee,
+                        hint: const Text('Sélectionner un rôle'),
+                        decoration: InputDecoration(
+                          labelText: 'Rôle',
+                          prefixIcon: const Icon(Icons.security_outlined),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
                           ),
-                        )
-                        .toList(),
-                    onChanged: (_enregistrement || _estSoiMeme)
-                        ? null
-                        : _changerRole,
+                        ),
+                        items: rolesDisponibles
+                            .map(
+                              (r) => DropdownMenuItem(
+                                value: r,
+                                child: Text(RoleService.nomRole(r)),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (_enregistrement || _estSoiMeme)
+                            ? null
+                            : _changerRole,
+                      );
+                    },
                   ),
                 if (_estSoiMeme) ...[
                   const SizedBox(height: 6),

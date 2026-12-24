@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gestion_ventes/core/services/role_service.dart';
 import 'package:gestion_ventes/features/users/pages/create_user_page.dart';
+import 'package:gestion_ventes/features/users/pages/user_detail_page.dart';
 import 'package:gestion_ventes/features/users/pages/users_list_page.dart';
 import 'package:gestion_ventes/features/users/services/user_management_service.dart';
 
@@ -152,5 +153,43 @@ void main() {
         expect(find.text('Livreur'), findsOneWidget);
       },
     );
+  });
+
+  group('UserDetailPage DropdownButton rôles', () {
+    for (final roleBrut in const [
+      'livreur',
+      'livreure',
+      null,
+      'role_inconnu',
+    ]) {
+      testWidgets('gère role=$roleBrut sans crash', (
+        WidgetTester tester,
+      ) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: UserDetailPage(
+              utilisateur: {
+                'id': 'u-test',
+                'nom': 'Test Livreur',
+                'telephone': '0600000000',
+                'role': roleBrut,
+                'actif': true,
+              },
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.ensureVisible(
+          find.byType(DropdownButton<String>),
+        );
+        await tester.tap(find.byType(DropdownButton<String>));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Gérant').last, findsOneWidget);
+        expect(find.text('Vendeur').last, findsOneWidget);
+        expect(find.text('Livreur').last, findsOneWidget);
+      });
+    }
   });
 }
