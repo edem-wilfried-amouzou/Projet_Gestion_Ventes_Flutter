@@ -84,7 +84,9 @@ class UserManagementService {
               ? null
               : telNettoye,
         })
-        .eq('id', userId);
+        .eq('id', userId)
+        .select('id')
+        .single();
   }
 
   Future<void> changerRole({
@@ -105,7 +107,9 @@ class UserManagementService {
     await _supabase
         .from('profiles')
         .update({'role': nouveauRole})
-        .eq('id', userId);
+        .eq('id', userId)
+        .select('id, role')
+        .single();
   }
 
   Future<void> changerStatutActif({
@@ -121,7 +125,9 @@ class UserManagementService {
     await _supabase
         .from('profiles')
         .update({'actif': actif})
-        .eq('id', userId);
+        .eq('id', userId)
+        .select('id, actif')
+        .single();
   }
 
   Future<String> televerserPhotoProfil({

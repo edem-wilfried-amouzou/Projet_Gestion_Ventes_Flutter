@@ -191,5 +191,41 @@ void main() {
         expect(find.text('Livreur').last, findsOneWidget);
       });
     }
+
+    testWidgets('permet de désactiver et réactiver un compte utilisateur', (
+      WidgetTester tester,
+    ) async {
+      bool? statutEnvoye;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: UserDetailPage(
+            utilisateur: const {
+              'id': 'u-desac',
+              'nom': 'Vendeur Test',
+              'telephone': '0600000000',
+              'role': RoleService.vendeur,
+              'actif': true,
+            },
+            onToggleActive: (actif) async {
+              statutEnvoye = actif;
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.byType(SwitchListTile));
+      await tester.tap(find.byType(SwitchListTile));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Désactiver le compte'), findsOneWidget);
+      await tester.tap(find.text('Confirmer'));
+      await tester.pumpAndSettle();
+
+      expect(statutEnvoye, isFalse);
+      expect(find.text('Compte désactivé.'), findsOneWidget);
+      expect(find.text('Accès bloqué'), findsOneWidget);
+    });
   });
 }

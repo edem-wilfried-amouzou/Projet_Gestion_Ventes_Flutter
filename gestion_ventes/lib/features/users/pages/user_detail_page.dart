@@ -9,9 +9,13 @@ class UserDetailPage extends StatefulWidget {
   const UserDetailPage({
     super.key,
     required this.utilisateur,
+    this.onToggleActive,
   });
 
   final Map<String, dynamic> utilisateur;
+
+  /// Callback injectable pour tester l'activation/désactivation.
+  final Future<void> Function(bool actif)? onToggleActive;
 
   @override
   State<UserDetailPage> createState() => _UserDetailPageState();
@@ -143,7 +147,11 @@ class _UserDetailPageState extends State<UserDetailPage> {
 
     setState(() => _enregistrement = true);
     try {
-      await _service.changerStatutActif(userId: _userId, actif: valeur);
+      if (widget.onToggleActive != null) {
+        await widget.onToggleActive!(valeur);
+      } else {
+        await _service.changerStatutActif(userId: _userId, actif: valeur);
+      }
       _aModifie = true;
       if (!mounted) return;
       setState(() => _actif = valeur);

@@ -40,11 +40,13 @@ class _LoginPageState extends State<LoginPage> {
       if (!mounted) return;
 
       if (profil == null) {
+        AuthService.ignorerProchainSignedOut = true;
         await _authService.seDeconnecter();
         throw Exception('Profil utilisateur introuvable.');
       }
 
       if (profil['actif'] != true) {
+        AuthService.ignorerProchainSignedOut = true;
         await _authService.seDeconnecter();
         throw Exception('Votre compte est désactivé. Contactez l’administrateur.');
       }
@@ -52,6 +54,7 @@ class _LoginPageState extends State<LoginPage> {
       final role = profil['role'] as String?;
 
       if (role == null || !RoleService.estRoleValide(role)) {
+        AuthService.ignorerProchainSignedOut = true;
         await _authService.seDeconnecter();
         throw Exception('Rôle utilisateur invalide.');
       }

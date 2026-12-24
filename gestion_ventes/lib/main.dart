@@ -65,6 +65,10 @@ class _MyAppState extends State<MyApp> {
             data.session != null) {
           _ouvrirResetPassword();
         } else if (data.event == AuthChangeEvent.signedOut) {
+          if (AuthService.ignorerProchainSignedOut) {
+            AuthService.ignorerProchainSignedOut = false;
+            return;
+          }
           _ouvrirLoginApresDeconnexion();
         }
       },

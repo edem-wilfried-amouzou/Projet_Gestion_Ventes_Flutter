@@ -6,6 +6,10 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 class AuthService {
   AuthService({SupabaseClient? client}) : _client = client;
 
+  /// Empêche la redirection automatique sur `signedOut` lorsque `LoginPage`
+  /// déconnecte elle-même un compte désactivé afin de conserver le message d'erreur.
+  static bool ignorerProchainSignedOut = false;
+
   final SupabaseClient? _client;
 
   SupabaseClient get _supabase => _client ?? Supabase.instance.client;
