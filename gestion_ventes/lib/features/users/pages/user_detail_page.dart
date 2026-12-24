@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../core/services/role_service.dart';
+import '../../../core/widgets/role_guard.dart';
 import '../services/user_management_service.dart';
 
 class UserDetailPage extends StatefulWidget {
@@ -174,6 +175,7 @@ class _UserDetailPageState extends State<UserDetailPage> {
         userId: _userId,
         bytes: bytes,
         extension: ext,
+        ancienChemin: _photoPath,
       );
       _photoPath = chemin;
       _aModifie = true;
@@ -225,7 +227,9 @@ class _UserDetailPageState extends State<UserDetailPage> {
   Widget build(BuildContext context) {
     final nom = _nomController.text.trim();
 
-    return PopScope(
+    return RoleGuard(
+      allowedRoles: const [RoleService.administrateur],
+      child: PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) {
@@ -337,32 +341,40 @@ class _UserDetailPageState extends State<UserDetailPage> {
                 const SizedBox(height: 24),
                 const Divider(),
                 const SizedBox(height: 16),
-                DropdownButtonFormField<String>(
-                  initialValue: _roleActuel,
-                  decoration: InputDecoration(
-                    labelText: 'Rôle',
-                    prefixIcon: const Icon(Icons.security_outlined),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
+                if (_roleActuel == RoleService.administrateur)
+                  TextFormField(
+                    initialValue: RoleService.nomRole(_roleActuel),
+                    readOnly: true,
+                    decoration: InputDecoration(
+                      labelText: 'Rôle',
+                      prefixIcon: const Icon(Icons.security_outlined),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                     ),
+                  )
+                else
+                  DropdownButtonFormField<String>(
+                    initialValue: _roleActuel,
+                    decoration: InputDecoration(
+                      labelText: 'Rôle',
+                      prefixIcon: const Icon(Icons.security_outlined),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    items: RoleService.rolesPersonnelAttribuables
+                        .map(
+                          (r) => DropdownMenuItem(
+                            value: r,
+                            child: Text(RoleService.nomRole(r)),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (_enregistrement || _estSoiMeme)
+                        ? null
+                        : _changerRole,
                   ),
-                  items: const [
-                    RoleService.administrateur,
-                    RoleService.gerant,
-                    RoleService.vendeur,
-                    RoleService.livreur,
-                  ]
-                      .map(
-                        (r) => DropdownMenuItem(
-                          value: r,
-                          child: Text(RoleService.nomRole(r)),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: (_enregistrement || _estSoiMeme)
-                      ? null
-                      : _changerRole,
-                ),
                 if (_estSoiMeme) ...[
                   const SizedBox(height: 6),
                   const Text(
@@ -391,6 +403,7 @@ class _UserDetailPageState extends State<UserDetailPage> {
             ),
           ),
         ),
+      ),
       ),
     );
   }

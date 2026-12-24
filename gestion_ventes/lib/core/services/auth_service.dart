@@ -1,7 +1,61 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class AuthService {
-  final SupabaseClient _supabase = Supabase.instance.client;
+  AuthService({SupabaseClient? client}) : _client = client;
+
+  final SupabaseClient? _client;
+
+  SupabaseClient get _supabase => _client ?? Supabase.instance.client;
+
+  /// Formate les erreurs d'authentification en messages clairs pour l'utilisateur.
+  static String formaterErreurAuth(Object error) {
+    if (error is AuthException) {
+      final msg = error.message.toLowerCase();
+      if (msg.contains('invalid login credentials') ||
+          msg.contains('invalid_credentials')) {
+        return 'Adresse e-mail ou mot de passe incorrect.';
+      }
+      if (msg.contains('email not confirmed')) {
+        return 'Votre adresse e-mail n’est pas encore confirmée.';
+      }
+      if (msg.contains('too many requests') || msg.contains('rate limit')) {
+        return 'Trop de tentatives. Veuillez patienter quelques instants.';
+      }
+      if (msg.contains('same password') ||
+          msg.contains('different from the old password')) {
+        return 'Le nouveau mot de passe doit être différent de l’ancien.';
+      }
+      if (msg.contains('expired') ||
+          msg.contains('invalid') ||
+          msg.contains('session')) {
+        return 'Votre session ou lien est invalide ou a expiré.';
+      }
+      if (msg.contains('weak') || msg.contains('at least')) {
+        return 'Le mot de passe est trop faible (minimum 6 caractères).';
+      }
+      if (msg.contains('network') || msg.contains('socket')) {
+        return 'Erreur réseau. Vérifiez votre connexion internet.';
+      }
+      return error.message;
+    }
+
+    if (error is TimeoutException) {
+      return 'Délai d’attente dépassé. Vérifiez votre connexion internet.';
+    }
+
+    if (error is SocketException) {
+      return 'Impossible de joindre le serveur. Vérifiez votre connexion internet.';
+    }
+
+    final texte = error.toString().replaceFirst('Exception: ', '').trim();
+    if (texte.isEmpty) {
+      return 'Une erreur inattendue est survenue.';
+    }
+    return texte;
+  }
 
   // Connexion d'un utilisateur
   Future<AuthResponse> seConnecter({

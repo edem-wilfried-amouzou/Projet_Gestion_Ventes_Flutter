@@ -2,15 +2,20 @@ import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/services/profile_service.dart';
 import '../../../core/services/role_service.dart';
 
 class UserManagementService {
   UserManagementService({SupabaseClient? client})
-    : _supabase = client ?? Supabase.instance.client;
+    : _supabase = client ?? Supabase.instance.client,
+      _profileService = ProfileService(
+        client: client ?? Supabase.instance.client,
+      );
 
-  static const String bucketPhotosProfils = 'photos_profils';
+  static const String bucketPhotosProfils = ProfileService.bucketPhotosProfils;
 
   final SupabaseClient _supabase;
+  final ProfileService _profileService;
 
   String? get utilisateurConnecteId => _supabase.auth.currentUser?.id;
 
@@ -80,8 +85,10 @@ class UserManagementService {
     required String userId,
     required String nouveauRole,
   }) async {
-    if (!RoleService.estRoleValide(nouveauRole)) {
-      throw ArgumentError('Rôle utilisateur invalide.');
+    if (!RoleService.rolesPersonnelAttribuables.contains(nouveauRole)) {
+      throw ArgumentError(
+        'Le rôle administrateur ne peut pas être attribué librement.',
+      );
     }
     if (userId == utilisateurConnecteId) {
       throw StateError(
@@ -115,37 +122,18 @@ class UserManagementService {
     required String userId,
     required Uint8List bytes,
     required String extension,
-  }) async {
-    final ext = extension.toLowerCase().replaceAll('.', '');
-    final chemin = '$userId/avatar.$ext';
-    final contentType = ext == 'png' ? 'image/png' : 'image/jpeg';
-
-    await _supabase.storage.from(bucketPhotosProfils).uploadBinary(
-          chemin,
-          bytes,
-          fileOptions: FileOptions(
-            upsert: true,
-            contentType: contentType,
-          ),
-        );
-
-    await _supabase
-        .from('profiles')
-        .update({'photo': chemin})
-        .eq('id', userId);
-
-    return chemin;
+    String? ancienChemin,
+  }) {
+    return _profileService.televerserPhotoPourUtilisateur(
+      userId: userId,
+      bytes: bytes,
+      extension: extension,
+      ancienChemin: ancienChemin,
+    );
   }
 
-  Future<String?> obtenirUrlPhotoSignee(String? photoPath) async {
-    if (photoPath == null || photoPath.trim().isEmpty) return null;
-    if (photoPath.startsWith('http://') || photoPath.startsWith('https://')) {
-      return photoPath;
-    }
-
-    return await _supabase.storage
-        .from(bucketPhotosProfils)
-        .createSignedUrl(photoPath, 3600);
+  Future<String?> obtenirUrlPhotoSignee(String? photoPath) {
+    return _profileService.obtenirUrlPhotoSignee(photoPath);
   }
 
   Future<void> creerUtilisateur({
@@ -154,6 +142,7 @@ class UserManagementService {
     required String nom,
     String? telephone,
     required String role,
+    bool actif = true,
   }) async {
     final emailNettoye = email.trim();
     final nomNettoye = nom.trim();
@@ -169,8 +158,10 @@ class UserManagementService {
     if (nomNettoye.isEmpty) {
       throw ArgumentError('Le nom est obligatoire.');
     }
-    if (!RoleService.estRoleValide(role)) {
-      throw ArgumentError('Rôle utilisateur invalide.');
+    if (!RoleService.rolesPersonnelAttribuables.contains(role)) {
+      throw ArgumentError(
+        'Rôle utilisateur invalide ou non attribuable.',
+      );
     }
 
     try {
@@ -182,6 +173,7 @@ class UserManagementService {
           'nom': nomNettoye,
           'telephone': telephone?.trim(),
           'role': role,
+          'actif': actif,
         },
       );
 

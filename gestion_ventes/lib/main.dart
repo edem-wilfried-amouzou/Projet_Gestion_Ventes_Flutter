@@ -43,9 +43,11 @@ class _MyAppState extends State<MyApp> {
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
   final GlobalKey<ScaffoldMessengerState> _scaffoldMessengerKey =
       GlobalKey<ScaffoldMessengerState>();
+  final _RouteTracker _routeTracker = _RouteTracker();
 
   StreamSubscription<AuthState>? _authSubscription;
   bool _navigationEnCours = false;
+  bool _navigationDeconnexionEnCours = false;
 
   @override
   void initState() {
@@ -62,6 +64,8 @@ class _MyAppState extends State<MyApp> {
         if (data.event == AuthChangeEvent.passwordRecovery &&
             data.session != null) {
           _ouvrirResetPassword();
+        } else if (data.event == AuthChangeEvent.signedOut) {
+          _ouvrirLoginApresDeconnexion();
         }
       },
       onError: (Object error, StackTrace stackTrace) {
@@ -88,6 +92,39 @@ class _MyAppState extends State<MyApp> {
           )
           .whenComplete(() {
             _navigationEnCours = false;
+          });
+    }
+
+    if (_navigatorKey.currentState != null) {
+      naviguer();
+    } else {
+      WidgetsBinding.instance.addPostFrameCallback((_) => naviguer());
+    }
+  }
+
+  void _ouvrirLoginApresDeconnexion() {
+    if (_navigationDeconnexionEnCours ||
+        _routeTracker.currentRouteName == '/login') {
+      return;
+    }
+    _navigationDeconnexionEnCours = true;
+
+    void naviguer() {
+      final navigator = _navigatorKey.currentState;
+      if (navigator == null || _routeTracker.currentRouteName == '/login') {
+        _navigationDeconnexionEnCours = false;
+        return;
+      }
+      navigator
+          .pushAndRemoveUntil(
+            MaterialPageRoute<void>(
+              settings: const RouteSettings(name: '/login'),
+              builder: (_) => const LoginPage(),
+            ),
+            (route) => false,
+          )
+          .whenComplete(() {
+            _navigationDeconnexionEnCours = false;
           });
     }
 
@@ -137,6 +174,7 @@ class _MyAppState extends State<MyApp> {
     return MaterialApp(
       navigatorKey: _navigatorKey,
       scaffoldMessengerKey: _scaffoldMessengerKey,
+      navigatorObservers: [_routeTracker],
       debugShowCheckedModeBanner: false,
       title: 'Gestion des ventes',
       theme: ThemeData(
@@ -208,5 +246,24 @@ class _AuthStartupGateState extends State<_AuthStartupGate> {
         return snapshot.data ?? const LoginPage();
       },
     );
+  }
+}
+
+class _RouteTracker extends NavigatorObserver {
+  String? currentRouteName;
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    currentRouteName = route.settings.name;
+  }
+
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
+    currentRouteName = newRoute?.settings.name;
+  }
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    currentRouteName = previousRoute?.settings.name;
   }
 }

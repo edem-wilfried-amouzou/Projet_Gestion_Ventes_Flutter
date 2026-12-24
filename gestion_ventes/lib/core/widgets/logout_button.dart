@@ -60,7 +60,10 @@ class LogoutButton extends StatelessWidget {
       onLoggedOut!();
     } else {
       Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => const LoginPage()),
+        MaterialPageRoute(
+          settings: const RouteSettings(name: '/login'),
+          builder: (_) => const LoginPage(),
+        ),
         (route) => false,
       );
     }

@@ -5,6 +5,13 @@ class RoleService {
   static const String vendeur = 'vendeur';
   static const String livreur = 'livreur';
 
+  /// Rôles pouvant être attribués librement lors de la création ou modification.
+  static const List<String> rolesPersonnelAttribuables = [
+    gerant,
+    vendeur,
+    livreur,
+  ];
+
   static bool estRoleValide(String? role) {
     return [
       administrateur,

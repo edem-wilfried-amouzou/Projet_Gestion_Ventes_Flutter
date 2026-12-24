@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/services/role_service.dart';
+import '../../../core/widgets/role_guard.dart';
 import '../services/user_management_service.dart';
 import 'create_user_page.dart';
 import 'user_detail_page.dart';
@@ -93,10 +94,12 @@ class _UsersListPageState extends State<UsersListPage> {
   Widget build(BuildContext context) {
     final filtres = _utilisateursFiltres;
 
-    return Scaffold(
+    return RoleGuard(
+      allowedRoles: const [RoleService.administrateur],
+      child: Scaffold(
       backgroundColor: const Color(0xFFF5F8F8),
       appBar: AppBar(
-        title: const Text('Gestion des utilisateurs'),
+        title: const Text('Gestion du personnel'),
         backgroundColor: _couleurPrincipale,
         foregroundColor: Colors.white,
         actions: [
@@ -120,7 +123,7 @@ class _UsersListPageState extends State<UsersListPage> {
           }
         },
         icon: const Icon(Icons.person_add_alt_1_rounded),
-        label: const Text('Nouvel utilisateur'),
+        label: const Text('Créer un utilisateur'),
       ),
       body: Column(
         children: [
@@ -337,6 +340,7 @@ class _UsersListPageState extends State<UsersListPage> {
                           ),
           ),
         ],
+      ),
       ),
     );
   }

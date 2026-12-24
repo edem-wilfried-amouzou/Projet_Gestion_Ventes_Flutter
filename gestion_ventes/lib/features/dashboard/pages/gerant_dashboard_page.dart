@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/widgets/logout_button.dart';
+import '../../../core/widgets/profile_button.dart';
 import '../../products/pages/products_list_page.dart';
 
 class GerantDashboardPage extends StatelessWidget {
@@ -16,7 +17,7 @@ class GerantDashboardPage extends StatelessWidget {
         title: const Text('Espace gérant'),
         backgroundColor: couleurPrincipale,
         foregroundColor: Colors.white,
-        actions: const [LogoutButton()],
+        actions: const [ProfileButton(), LogoutButton()],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),

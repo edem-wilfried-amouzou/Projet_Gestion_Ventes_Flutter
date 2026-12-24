@@ -59,6 +59,7 @@ class _LoginPageState extends State<LoginPage> {
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
+          settings: const RouteSettings(name: '/dashboard'),
           builder: (_) => NavigationService.pageSelonRole(role),
         ),
       );
@@ -67,7 +68,7 @@ class _LoginPageState extends State<LoginPage> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Échec de la connexion : $e'),
+          content: Text(AuthService.formaterErreurAuth(e)),
           backgroundColor: Colors.red,
         ),
       );

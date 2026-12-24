@@ -129,5 +129,26 @@ void main() {
       expect(createdEmail, 'paul@exemple.com');
       expect(createdRole, RoleService.vendeur);
     });
+
+    testWidgets(
+      'ne propose pas le rôle administrateur et affiche le statut actif',
+      (WidgetTester tester) async {
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: CreateUserPage(),
+          ),
+        );
+
+        expect(find.text('Compte actif'), findsOneWidget);
+
+        await tester.tap(find.byType(DropdownButtonFormField<String>));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Administrateur'), findsNothing);
+        expect(find.text('Gérant'), findsOneWidget);
+        expect(find.text('Vendeur').last, findsOneWidget);
+        expect(find.text('Livreur'), findsOneWidget);
+      },
+    );
   });
 }

@@ -1,7 +1,10 @@
 
 import 'package:flutter/material.dart';
 
+import '../../../core/services/role_service.dart';
 import '../../../core/widgets/logout_button.dart';
+import '../../../core/widgets/profile_button.dart';
+import '../../../core/widgets/role_guard.dart';
 import '../../products/pages/products_list_page.dart';
 import '../../users/pages/users_list_page.dart';
 
@@ -12,12 +15,14 @@ class AdminDashboardPage extends StatelessWidget {
   Widget build(BuildContext context) {
     const couleurPrincipale = Color(0xFF287C83);
 
-    return Scaffold(
+    return RoleGuard(
+      allowedRoles: const [RoleService.administrateur],
+      child: Scaffold(
       appBar: AppBar(
         title: const Text('Espace administrateur'),
         backgroundColor: couleurPrincipale,
         foregroundColor: Colors.white,
-        actions: const [LogoutButton()],
+        actions: const [ProfileButton(), LogoutButton()],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
@@ -56,7 +61,7 @@ class AdminDashboardPage extends StatelessWidget {
               childAspectRatio: 1.25,
               children: [
                 _DashboardCard(
-                  titre: 'Utilisateurs',
+                  titre: 'Gestion du personnel',
                   icone: Icons.people_outline,
                   onTap: () {
                     Navigator.push(
@@ -91,6 +96,7 @@ class AdminDashboardPage extends StatelessWidget {
             ),
           ],
         ),
+      ),
       ),
     );
   }

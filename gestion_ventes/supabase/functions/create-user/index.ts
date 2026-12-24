@@ -7,7 +7,6 @@ const corsHeaders = {
 };
 
 const ROLES_AUTORISES = new Set([
-  "administrateur",
   "gerant",
   "vendeur",
   "livreur",
@@ -84,6 +83,7 @@ Deno.serve(async (req) => {
     const telephone =
       typeof body.telephone === "string" ? body.telephone.trim() : null;
     const role = typeof body.role === "string" ? body.role.trim() : "";
+    const actif = typeof body.actif === "boolean" ? body.actif : true;
 
     if (!email || !email.includes("@")) {
       return new Response(
@@ -134,7 +134,7 @@ Deno.serve(async (req) => {
       nom,
       telephone: telephone && telephone.length > 0 ? telephone : null,
       role,
-      actif: true,
+      actif,
     });
 
     if (upsertError) {
@@ -152,7 +152,7 @@ Deno.serve(async (req) => {
           nom,
           telephone,
           role,
-          actif: true,
+          actif,
         },
       }),
       { status: 201, headers: { ...corsHeaders, "Content-Type": "application/json" } },

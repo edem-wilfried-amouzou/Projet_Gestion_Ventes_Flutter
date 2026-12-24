@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/services/role_service.dart';
+import '../../../core/widgets/role_guard.dart';
 import '../services/user_management_service.dart';
 
 class CreateUserPage extends StatefulWidget {
@@ -32,6 +33,7 @@ class _CreateUserPageState extends State<CreateUserPage> {
   final _passwordController = TextEditingController();
 
   String _roleSelectionne = RoleService.vendeur;
+  bool _actif = true;
   bool _masquerMotDePasse = true;
   bool _chargement = false;
 
@@ -65,6 +67,7 @@ class _CreateUserPageState extends State<CreateUserPage> {
           nom: _nomController.text,
           telephone: _telephoneController.text,
           role: _roleSelectionne,
+          actif: _actif,
         );
       }
 
@@ -94,7 +97,9 @@ class _CreateUserPageState extends State<CreateUserPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return RoleGuard(
+      allowedRoles: const [RoleService.administrateur],
+      child: Scaffold(
       backgroundColor: const Color(0xFFF5F8F8),
       appBar: AppBar(
         title: const Text('Créer un utilisateur'),
@@ -125,7 +130,7 @@ class _CreateUserPageState extends State<CreateUserPage> {
                   return null;
                 },
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
               TextFormField(
                 controller: _emailController,
                 enabled: !_chargement,
@@ -147,7 +152,7 @@ class _CreateUserPageState extends State<CreateUserPage> {
                   return null;
                 },
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
               TextFormField(
                 controller: _telephoneController,
                 enabled: !_chargement,
@@ -160,7 +165,7 @@ class _CreateUserPageState extends State<CreateUserPage> {
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
               DropdownButtonFormField<String>(
                 initialValue: _roleSelectionne,
                 decoration: InputDecoration(
@@ -170,12 +175,7 @@ class _CreateUserPageState extends State<CreateUserPage> {
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
-                items: const [
-                  RoleService.administrateur,
-                  RoleService.gerant,
-                  RoleService.vendeur,
-                  RoleService.livreur,
-                ]
+                items: RoleService.rolesPersonnelAttribuables
                     .map(
                       (r) => DropdownMenuItem(
                         value: r,
@@ -191,7 +191,7 @@ class _CreateUserPageState extends State<CreateUserPage> {
                         }
                       },
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
               TextFormField(
                 controller: _passwordController,
                 enabled: !_chargement,
@@ -225,7 +225,25 @@ class _CreateUserPageState extends State<CreateUserPage> {
                   return null;
                 },
               ),
-              const SizedBox(height: 28),
+              const SizedBox(height: 12),
+              SwitchListTile(
+                dense: true,
+                title: const Text('Compte actif'),
+                subtitle: Text(
+                  _actif
+                      ? 'Accès autorisé dès la création'
+                      : 'Compte créé en statut désactivé',
+                ),
+                value: _actif,
+                onChanged: _chargement
+                    ? null
+                    : (v) => setState(() => _actif = v),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  side: BorderSide(color: Colors.grey.shade300),
+                ),
+              ),
+              const SizedBox(height: 20),
               SizedBox(
                 height: 52,
                 child: ElevatedButton(
@@ -258,6 +276,7 @@ class _CreateUserPageState extends State<CreateUserPage> {
             ],
           ),
         ),
+      ),
       ),
     );
   }
