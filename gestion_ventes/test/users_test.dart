@@ -111,18 +111,20 @@ void main() {
       await tester.tap(find.text('Créer le compte'));
       await tester.pump();
 
-      expect(find.text('Veuillez saisir le nom complet.'), findsOneWidget);
+      expect(find.text('Prénom requis.'), findsOneWidget);
+      expect(find.text('Nom requis.'), findsOneWidget);
       expect(find.text('Veuillez saisir une adresse e-mail.'), findsOneWidget);
       expect(createdEmail, isNull);
 
-      await tester.enterText(find.byType(TextFormField).at(0), 'Paul Gérant');
+      await tester.enterText(find.byType(TextFormField).at(0), 'Paul');
+      await tester.enterText(find.byType(TextFormField).at(1), 'Gérant');
       await tester.enterText(
-        find.byType(TextFormField).at(1),
+        find.byType(TextFormField).at(2),
         'paul@exemple.com',
       );
-      await tester.enterText(find.byType(TextFormField).at(2), '0611223344');
-      await tester.enterText(find.byType(TextFormField).at(3), 'secret123');
+      await tester.enterText(find.byType(TextFormField).at(3), '0611223344');
 
+      await tester.ensureVisible(find.text('Créer le compte'));
       await tester.tap(find.text('Créer le compte'));
       await tester.pumpAndSettle();
 

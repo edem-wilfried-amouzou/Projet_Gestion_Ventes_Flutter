@@ -1,7 +1,9 @@
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/services/auth_service.dart';
 import '../../../core/services/profile_service.dart';
 import '../../../core/services/role_service.dart';
 
@@ -136,21 +138,33 @@ class UserManagementService {
     return _profileService.obtenirUrlPhotoSignee(photoPath);
   }
 
-  Future<void> creerUtilisateur({
+  /// Génère un mot de passe temporaire aléatoire fort (jamais journalisé).
+  static String _genererMotDePasseAleatoire() {
+    const chars =
+        'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#%';
+    final rng = Random.secure();
+    return List.generate(18, (_) => chars[rng.nextInt(chars.length)]).join();
+  }
+
+  Future<bool> creerUtilisateur({
     required String email,
-    required String password,
+    String? password,
     required String nom,
     String? telephone,
     required String role,
     bool actif = true,
+    bool envoyerLienMotDePasse = true,
   }) async {
     final emailNettoye = email.trim();
     final nomNettoye = nom.trim();
+    final motDePasseEffectif = (password != null && password.isNotEmpty)
+        ? password
+        : _genererMotDePasseAleatoire();
 
     if (emailNettoye.isEmpty || !emailNettoye.contains('@')) {
       throw ArgumentError('Adresse e-mail invalide.');
     }
-    if (password.length < 6) {
+    if (motDePasseEffectif.length < 6) {
       throw ArgumentError(
         'Le mot de passe doit contenir au moins 6 caractères.',
       );
@@ -169,7 +183,7 @@ class UserManagementService {
         'create-user',
         body: {
           'email': emailNettoye,
-          'password': password,
+          'password': motDePasseEffectif,
           'nom': nomNettoye,
           'telephone': telephone?.trim(),
           'role': role,
@@ -184,6 +198,19 @@ class UserManagementService {
             : 'Erreur serveur (${res.status}).';
         throw Exception(msg);
       }
+
+      if (envoyerLienMotDePasse) {
+        try {
+          await AuthService(client: _supabase).demanderReinitialisation(
+            email: emailNettoye,
+          );
+          return true;
+        } catch (_) {
+          // Le compte est créé ; l'envoi d'e-mail peut être limité par le rate-limit SMTP.
+          return false;
+        }
+      }
+      return false;
     } on FunctionException catch (e) {
       if (e.status == 404) {
         throw Exception(

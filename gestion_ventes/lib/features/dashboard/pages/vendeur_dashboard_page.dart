@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/services/role_service.dart';
 import '../../../core/widgets/logout_button.dart';
 import '../../../core/widgets/profile_button.dart';
+import '../../../core/widgets/role_guard.dart';
 import '../../products/pages/products_list_page.dart';
 import '../../products/pages/stock_page.dart';
 
@@ -12,7 +14,9 @@ class VendeurDashboardPage extends StatelessWidget {
   Widget build(BuildContext context) {
     const couleurPrincipale = Color(0xFF287C83);
 
-    return Scaffold(
+    return RoleGuard(
+      allowedRoles: const [RoleService.vendeur],
+      child: Scaffold(
       appBar: AppBar(
         title: const Text('Espace vendeur'),
         backgroundColor: couleurPrincipale,
@@ -92,6 +96,7 @@ class VendeurDashboardPage extends StatelessWidget {
             ),
           ],
         ),
+      ),
       ),
     );
   }
