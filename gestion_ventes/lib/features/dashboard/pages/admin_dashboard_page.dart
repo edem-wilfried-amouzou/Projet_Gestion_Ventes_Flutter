@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../../../core/services/role_service.dart';
@@ -6,6 +5,7 @@ import '../../../core/widgets/logout_button.dart';
 import '../../../core/widgets/profile_button.dart';
 import '../../../core/widgets/role_guard.dart';
 import '../../products/pages/products_list_page.dart';
+import '../../products/pages/stock_page.dart';
 import '../../users/pages/users_list_page.dart';
 
 class AdminDashboardPage extends StatelessWidget {
@@ -81,6 +81,16 @@ class AdminDashboardPage extends StatelessWidget {
                       MaterialPageRoute(
                         builder: (_) => const ProductsListPage(),
                       ),
+                    );
+                  },
+                ),
+                _DashboardCard(
+                  titre: 'Stock',
+                  icone: Icons.warehouse_outlined,
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const StockPage()),
                     );
                   },
                 ),

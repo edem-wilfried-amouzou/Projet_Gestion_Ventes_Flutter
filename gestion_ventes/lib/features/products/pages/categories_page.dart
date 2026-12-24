@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/utils/formatters.dart';
 import '../services/category_service.dart';
 
 class CategoriesPage extends StatefulWidget {
@@ -47,7 +48,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _erreur = 'Impossible de charger les catégories : $e';
+        _erreur = messageErreur(e);
         _chargement = false;
       });
     }
@@ -127,7 +128,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Erreur : $e'),
+          content: Text(messageErreur(e)),
           backgroundColor: Colors.red,
         ),
       );

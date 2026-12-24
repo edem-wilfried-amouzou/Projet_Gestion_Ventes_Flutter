@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../core/widgets/logout_button.dart';
 import '../../../core/widgets/profile_button.dart';
 import '../../products/pages/products_list_page.dart';
+import '../../products/pages/stock_page.dart';
 
 class GerantDashboardPage extends StatelessWidget {
   const GerantDashboardPage({super.key});
@@ -65,9 +66,15 @@ class GerantDashboardPage extends StatelessWidget {
                     );
                   },
                 ),
-                const _GerantCard(
+                _GerantCard(
                   titre: 'Stock',
                   icone: Icons.warehouse_outlined,
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const StockPage()),
+                    );
+                  },
                 ),
                 const _GerantCard(
                   titre: 'Ventes',
